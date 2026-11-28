@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import AppController from '@/actions/App/Http/Controllers/AppController';
 import { ServerLayout } from '@/components/server/server-layout';
 import { StateMark, toneOfService } from '@/components/server/state-mark';
+import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { LiveUsage } from '@/components/usage/live-usage';
 import { useT } from '@/hooks/use-t';
@@ -23,6 +24,8 @@ type Props = {
         services: { name: string; state: string }[];
         agent_version: string;
     } | null;
+    /** What the last update check found; null before the first check. */
+    updates: { waiting: number; security: number; restarts: number } | null;
     volumes: {
         app: string;
         name: string;
@@ -43,11 +46,40 @@ function Row({ label, value }: { label: string; value: string }) {
     );
 }
 
-export default function Overview({ error, host, volumes }: Props) {
+export default function Overview({ error, host, volumes, updates }: Props) {
     const { t, tn } = useT();
 
     return (
         <ServerLayout active="overview" error={error}>
+            {updates && (updates.waiting > 0 || updates.restarts > 0) && (
+                <Alert variant={updates.security > 0 ? 'error' : 'warning'}>
+                    <span>
+                        {[
+                            updates.waiting > 0
+                                ? tn(
+                                      'one::count update is waiting for nginx, PHP or Docker|other::count updates are waiting for nginx, PHP or Docker',
+                                      updates.waiting,
+                                  )
+                                : null,
+                            updates.restarts > 0
+                                ? tn(
+                                      'one::count service needs a restart|other::count services need a restart',
+                                      updates.restarts,
+                                  )
+                                : null,
+                        ]
+                            .filter((sentence) => sentence !== null)
+                            .map((sentence) => `${sentence}.`)
+                            .join(' ')}{' '}
+                        <Link
+                            href="/server/updates"
+                            className="link font-medium underline"
+                        >
+                            {t('See the updates')}
+                        </Link>
+                    </span>
+                </Alert>
+            )}
             {host && <LiveUsage />}
             {host && (
                 <div className="grid items-start gap-6 xl:grid-cols-2">

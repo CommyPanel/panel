@@ -21,6 +21,8 @@ enum AlertEvent: string
     case BackupFailed = 'backup.failed';
     case DatabaseStopped = 'database.stopped';
     case DatabaseRecovered = 'database.recovered';
+    case UpdatesAvailable = 'server.updates_available';
+    case RestartNeeded = 'server.restart_needed';
 
     public const PROBLEM = 'problem';
 
@@ -44,6 +46,8 @@ enum AlertEvent: string
             self::BackupFailed => __('A backup failed'),
             self::DatabaseStopped => __('A database server stopped'),
             self::DatabaseRecovered => __('A database server is running again'),
+            self::UpdatesAvailable => __('Updates are waiting for nginx, PHP or Docker'),
+            self::RestartNeeded => __('A service needs a restart after an update'),
         };
     }
 
@@ -53,7 +57,7 @@ enum AlertEvent: string
             self::DeploymentFailed, self::DeploymentRolledBack, self::DeploymentSucceeded => __('Deployments'),
             self::AppDown, self::AppRecovered => __('Apps'),
             self::CertificateFailed, self::CertificateExpiring => __('Certificates'),
-            self::DiskWarning, self::DiskCritical, self::DiskRecovered => __('Server'),
+            self::DiskWarning, self::DiskCritical, self::DiskRecovered, self::UpdatesAvailable, self::RestartNeeded => __('Server'),
             self::BackupFailed => __('Backups'),
             self::DatabaseStopped, self::DatabaseRecovered => __('Databases'),
         };

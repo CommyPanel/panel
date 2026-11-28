@@ -22,6 +22,7 @@ use App\Host\Data\NginxTestResult;
 use App\Host\Data\PublicAddresses;
 use App\Host\Data\RemoteListener;
 use App\Host\Data\ResourceUsage;
+use App\Host\Data\SecurityUpdates;
 use App\Host\Data\SystemStatus;
 use App\Host\Data\TaskSpec;
 use App\Host\Data\TrafficStat;
@@ -55,6 +56,14 @@ interface HostDriver
      * @throws HostOperationFailed
      */
     public function publicAddresses(): PublicAddresses;
+
+    /**
+     * Pending package updates for nginx, PHP and Docker, and the services that still run a replaced
+     * program. Read-only: nothing is installed or restarted.
+     *
+     * @throws HostOperationFailed
+     */
+    public function securityUpdates(): SecurityUpdates;
 
     /**
      * How busy the host and its running containers are right now. CPU and

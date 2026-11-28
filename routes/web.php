@@ -58,6 +58,7 @@ use App\Http\Controllers\ServerAddressController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerDockerController;
 use App\Http\Controllers\ServerNginxController;
+use App\Http\Controllers\ServerUpdatesController;
 use App\Http\Controllers\ServerUsageController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SetupDatabaseController;
@@ -295,6 +296,7 @@ Route::middleware('auth')->group(function () {
             Route::get('usage', [ServerUsageController::class, 'show'])->name('usage');
             Route::get('docker', [ServerDockerController::class, 'index'])->name('docker');
             Route::get('nginx', [ServerNginxController::class, 'index'])->name('nginx');
+            Route::get('updates', [ServerUpdatesController::class, 'index'])->name('updates');
         });
 
         // Container logs can hold secrets, so reading them is a management action.
@@ -306,6 +308,7 @@ Route::middleware('auth')->group(function () {
                 ->middleware('password.confirm')->name('docker.restart');
             Route::post('nginx/test', [ServerNginxController::class, 'test'])->name('nginx.test');
             Route::post('nginx/reload', [ServerNginxController::class, 'reload'])->name('nginx.reload');
+            Route::post('updates/check', [ServerUpdatesController::class, 'check'])->middleware('throttle:6,1')->name('updates.check');
         });
     });
 

@@ -22,3 +22,6 @@ Schedule::command('commypanel:backup')->dailyAt(BackupCommand::AT)->withoutOverl
 Schedule::command('commypanel:backup-databases')->dailyAt('04:00')->withoutOverlapping();
 
 Schedule::command('commypanel:monitor')->everyMinute()->withoutOverlapping();
+
+// apt refreshes its lists about once a day, so an hourly look is plenty.
+Schedule::command('commypanel:check-host-updates')->hourlyAt(23)->withoutOverlapping();

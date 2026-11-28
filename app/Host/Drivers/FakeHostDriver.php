@@ -24,6 +24,7 @@ use App\Host\Data\PublicAddresses;
 use App\Host\Data\RemoteListener;
 use App\Host\Data\ResourceName;
 use App\Host\Data\ResourceUsage;
+use App\Host\Data\SecurityUpdates;
 use App\Host\Data\SystemStatus;
 use App\Host\Data\TaskSpec;
 use App\Host\Data\TrafficStat;
@@ -87,6 +88,8 @@ class FakeHostDriver implements HostDriver
 
     private ?PublicAddresses $publicAddresses = null;
 
+    private SecurityUpdates|HostOperationFailed|null $securityUpdates = null;
+
     /** @var array{0: string, 1: string|null} */
     private array $toolStage = ['ready', null];
 
@@ -143,6 +146,23 @@ class FakeHostDriver implements HostDriver
     public function setPublicAddresses(PublicAddresses $addresses): void
     {
         $this->publicAddresses = $addresses;
+    }
+
+    /**
+     * What the fake server says about pending updates (tests); by default nothing is pending.
+     */
+    public function setSecurityUpdates(SecurityUpdates|HostOperationFailed $updates): void
+    {
+        $this->securityUpdates = $updates;
+    }
+
+    public function securityUpdates(): SecurityUpdates
+    {
+        if ($this->securityUpdates instanceof HostOperationFailed) {
+            throw $this->securityUpdates;
+        }
+
+        return $this->securityUpdates ?? new SecurityUpdates(listsRefreshedAt: now()->subHours(3)->getTimestamp());
     }
 
     public function publicAddresses(): PublicAddresses

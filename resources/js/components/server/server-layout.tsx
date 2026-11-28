@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Container, Gauge, Network } from 'lucide-react';
+import { Container, Gauge, Network, ShieldAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -8,12 +8,13 @@ import type { TabItem } from '@/components/ui/tabs';
 import { useT } from '@/hooks/use-t';
 import AppLayout from '@/layouts/app-layout';
 
-export type ServerTab = 'overview' | 'docker' | 'nginx';
+export type ServerTab = 'overview' | 'docker' | 'nginx' | 'updates';
 
 const PATHS: Record<ServerTab, string> = {
     overview: '/server',
     docker: '/server/docker',
     nginx: '/server/nginx',
+    updates: '/server/updates',
 };
 
 const tabs = (t: (key: string) => string): TabItem<ServerTab>[] => [
@@ -31,6 +32,11 @@ const tabs = (t: (key: string) => string): TabItem<ServerTab>[] => [
         id: 'nginx',
         label: 'nginx',
         icon: <Network className="size-4" aria-hidden />,
+    },
+    {
+        id: 'updates',
+        label: t('Updates'),
+        icon: <ShieldAlert className="size-4" aria-hidden />,
     },
 ];
 

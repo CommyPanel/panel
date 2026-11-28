@@ -27,21 +27,23 @@ result" also _deployment succeeded_.
 
 A new target listens to the events marked "on".
 
-| Event                    | Default | When                                                                                      |
-| ------------------------ | ------- | ----------------------------------------------------------------------------------------- |
-| `deployment.failed`      | on      | A deployment failed                                                                       |
-| `deployment.rolled_back` | on      | A release was rolled back automatically (watch or gradual rollout)                        |
-| `deployment.succeeded`   | off     | A deployment went live                                                                    |
-| `app.down`               | on      | A running app did not answer its health path for 3 minutes in a row                       |
-| `app.recovered`          | off     | The app answers again (says how long it was down)                                         |
-| `certificate.failed`     | on      | A certificate (an app's or the panel's own) could not be issued or renewed                |
-| `certificate.expiring`   | on      | A certificate expires within 14 days and is still not renewed                             |
-| `disk.warning`           | on      | The disk reached the warning level (85% full)                                             |
-| `disk.critical`          | on      | The disk reached the critical level (95% full)                                            |
-| `disk.recovered`         | off     | The disk is back under its warning level                                                  |
-| `backup.failed`          | on      | The nightly panel backup, a database dump, a volume archive or the off-server copy failed |
-| `database.stopped`       | on      | A database server the panel thinks is running has no running container                    |
-| `database.recovered`     | off     | It runs again                                                                             |
+| Event                      | Default | When                                                                                                          |
+| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `deployment.failed`        | on      | A deployment failed                                                                                           |
+| `deployment.rolled_back`   | on      | A release was rolled back automatically (watch or gradual rollout)                                            |
+| `deployment.succeeded`     | off     | A deployment went live                                                                                        |
+| `app.down`                 | on      | A running app did not answer its health path for 3 minutes in a row                                           |
+| `app.recovered`            | off     | The app answers again (says how long it was down)                                                             |
+| `certificate.failed`       | on      | A certificate (an app's or the panel's own) could not be issued or renewed                                    |
+| `certificate.expiring`     | on      | A certificate expires within 14 days and is still not renewed                                                 |
+| `disk.warning`             | on      | The disk reached the warning level (85% full)                                                                 |
+| `disk.critical`            | on      | The disk reached the critical level (95% full)                                                                |
+| `disk.recovered`           | off     | The disk is back under its warning level                                                                      |
+| `backup.failed`            | on      | The nightly panel backup, a database dump, a volume archive or the off-server copy failed                     |
+| `database.stopped`         | on      | A database server the panel thinks is running has no running container                                        |
+| `database.recovered`       | off     | It runs again                                                                                                 |
+| `server.updates_available` | on      | Security updates (or upgrades from another repository, such as Docker's) are waiting for nginx, PHP or Docker |
+| `server.restart_needed`    | on      | An update replaced the program of nginx, PHP-FPM or Docker, but the running service still uses the old one    |
 
 ## How detection works
 
@@ -57,6 +59,7 @@ something **changes**, never on every check:
   already shows that on every page).
 - **Disk**: one message when a level is crossed upwards, and one when it falls back. It must fall a few
   points under the limit before it counts as recovered, so a disk hovering at the limit stays quiet.
+- **Updates**: see [Server updates](updates.md). A message is sent when the set of waiting security updates (or of services needing a restart) changes, and once a week as a reminder while it stays the same.
 - **Certificates**: a failed attempt sends one message, and the same failure is not repeated for 24 hours
   (the panel retries every few hours). A certificate that expires within 14 days sends `certificate.expiring`
   at most once every 3 days. The reason is the readable one the panel already shows.

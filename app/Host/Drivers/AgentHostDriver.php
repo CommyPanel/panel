@@ -25,6 +25,7 @@ use App\Host\Data\PublicAddresses;
 use App\Host\Data\RemoteListener;
 use App\Host\Data\ResourceName;
 use App\Host\Data\ResourceUsage;
+use App\Host\Data\SecurityUpdates;
 use App\Host\Data\SystemStatus;
 use App\Host\Data\TaskSpec;
 use App\Host\Data\TrafficStat;
@@ -72,6 +73,52 @@ class AgentHostDriver implements HostDriver
         $one = fn ($ip) => is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : null;
 
         return new PublicAddresses($clean($data['ipv4'] ?? []), $clean($data['ipv6'] ?? []), $one($data['primary_ipv4'] ?? null), $one($data['primary_ipv6'] ?? null));
+    }
+
+    public function securityUpdates(): SecurityUpdates
+    {
+        $data = $this->send('get', '/v1/system/updates');
+        $text = fn ($value, string $pattern, int $max = 100) => is_string($value) && strlen($value) <= $max && preg_match($pattern, $value) === 1;
+
+        $packages = [];
+
+        foreach ((array) ($data['packages'] ?? []) as $package) {
+            $package = (array) $package;
+
+            // The agent is trusted, but these end up in a page and in chat messages: only plain package facts pass.
+            if (! $text($package['name'] ?? null, '/^[a-z0-9][a-z0-9.+-]*$/')
+                || ! $text($package['installed'] ?? null, '/^[A-Za-z0-9.+~:-]+$/')
+                || ! $text($package['candidate'] ?? null, '/^[A-Za-z0-9.+~:-]+$/')
+                || ! in_array($package['component'] ?? null, ['nginx', 'php', 'docker'], true)
+                || ! in_array($package['kind'] ?? null, ['security', 'vendor', 'update'], true)) {
+                continue;
+            }
+
+            $packages[] = [
+                'name' => $package['name'], 'installed' => $package['installed'], 'candidate' => $package['candidate'],
+                'component' => $package['component'], 'kind' => $package['kind'],
+            ];
+        }
+
+        $restarts = [];
+
+        foreach ((array) ($data['restarts'] ?? []) as $restart) {
+            $service = ((array) $restart)['service'] ?? null;
+
+            if ($text($service, '/^[a-z0-9][a-z0-9@._-]*$/', 60)) {
+                $restarts[] = $service;
+            }
+        }
+
+        $refreshed = (int) ($data['lists_refreshed_at'] ?? 0);
+
+        return new SecurityUpdates(
+            supported: (bool) ($data['supported'] ?? false),
+            listsRefreshedAt: $refreshed > 0 ? $refreshed : null,
+            packages: $packages,
+            restarts: array_values(array_unique($restarts)),
+            error: is_string($data['error'] ?? null) ? mb_substr($data['error'], 0, 200) : null,
+        );
     }
 
     public function systemInfo(): HostInfo

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Host\BiggestVolumes;
 use App\Host\Exceptions\HostOperationFailed;
 use App\Host\HostDriver;
+use App\Host\HostUpdates;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,7 +17,7 @@ use Inertia\Response;
  */
 class ServerController extends Controller
 {
-    public function index(Request $request, HostDriver $host, BiggestVolumes $volumes): Response
+    public function index(Request $request, HostDriver $host, BiggestVolumes $volumes, HostUpdates $updates): Response
     {
         try {
             $info = $host->systemInfo();
@@ -26,8 +27,16 @@ class ServerController extends Controller
             $error = $e->getMessage();
         }
 
+        // What the last check found (the cache only, nothing is asked of the agent here).
+        $snapshot = $updates->snapshot();
+
         return Inertia::render('server/overview', [
             'error' => $error,
+            'updates' => $snapshot === null || ! $snapshot['supported'] ? null : [
+                'waiting' => count($snapshot['packages']),
+                'security' => count(array_filter($snapshot['packages'], fn (array $p) => $p['kind'] === 'security')),
+                'restarts' => count($snapshot['restarts']),
+            ],
             // Measuring walks every volume, so it is remembered for a few minutes; ?fresh=1 measures again.
             'volumes' => $info === null ? [] : $volumes->top(5, fresh: $request->boolean('fresh')),
             'host' => $info === null ? null : [

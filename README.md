@@ -254,6 +254,7 @@ CommyPanel is pre-1.0. What you should know before you rely on it:
 - [API tokens and the API](docs/api.md)
 - [Deployment notifications](docs/notifications.md)
 - [Metrics for Prometheus and Grafana](docs/metrics.md)
+- [Server updates](docs/updates.md): pending updates for nginx, PHP and Docker, restarts, alerts
 - [Laravel apps](docs/laravel.md)
 - [Release notes](docs/releases)
 
