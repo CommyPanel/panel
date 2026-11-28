@@ -540,6 +540,43 @@ check_php_security() {
     fi
 }
 
+# Warns about an nginx without the fix for a critical flaw listed in installer/nginx-security.conf.
+# It only warns, on an install and an upgrade alike: the panel needs nginx to be reachable, and
+# CommyPanel never updates packages on its own. The Server > Updates page keeps reporting it.
+check_nginx_security() {
+    if [ "$SYSTEM" != 1 ] || ! command -v nginx >/dev/null 2>&1; then return 0; fi
+
+    local version gaps
+    version="$(nginx -v 2>&1 | sed -n 's#.*nginx/\([0-9.]*\).*#\1#p' | head -n 1)"
+    if [ -z "$version" ]; then return 0; fi
+
+    gaps="$(nginx_security_gaps "$RELEASE_DIR/installer/nginx-security.conf" "$version" "${NGINX_CHANGELOG:-/usr/share/doc/nginx-common/changelog.Debian.gz}" "$(host_os_key)" | tr '\n' ' ')"
+    gaps="${gaps% }"
+
+    if [ -z "$gaps" ]; then
+        log "nginx $version has the security fixes this release checks for."
+        return 0
+    fi
+
+    warn "nginx $version has no fix for $gaps (critical: remote code execution). Update it when you can: sudo apt-get update && sudo apt-get upgrade && sudo systemctl restart nginx. If that changes nothing, your distribution has not published the fix yet. Installing continues, and CommyPanel does not update packages for you."
+}
+
+# Tells which updates of nginx, PHP and Docker are waiting, at the end of an install or upgrade. It only
+# looks (an apt simulation) and never fails the install.
+report_pending_updates() {
+    if [ "$SYSTEM" != 1 ] || ! command -v apt-get >/dev/null 2>&1; then return 0; fi
+
+    local found names
+    found="$(LC_ALL=C apt-get -s -q -o Debug::NoLocking=true dist-upgrade 2>/dev/null | pending_host_updates | grep -v '^update ' || true)"
+    if [ -z "$found" ]; then
+        log "No security updates are waiting for nginx, PHP or Docker."
+        return 0
+    fi
+
+    names="$(printf '%s\n' "$found" | awk '{print $2}' | tr '\n' ' ')"
+    warn "Updates are waiting for: ${names% }. Install them when it suits you: sudo apt-get update && sudo apt-get upgrade. CommyPanel never does it for you; Server > Updates in the panel lists them and can alert you."
+}
+
 # --------------------------------------------------------- users and folders
 
 create_user_and_dirs() {
@@ -828,6 +865,7 @@ packages_and_php() {
     install_packages
     detect_php
     check_php_security
+    check_nginx_security
 }
 
 prepare_system() {
@@ -913,6 +951,7 @@ main() {
     step "Waiting for the panel to answer" confirm_healthy
     refresh_panel_site
     prune_releases
+    report_pending_updates || true
 
     if [ "$SYSTEM" != 1 ]; then
         log "Rendered configuration below ${ROOT:-/}"

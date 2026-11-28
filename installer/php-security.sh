@@ -86,3 +86,90 @@ php_security_gaps() {
         printf '%s\n' "$cve"
     done < "$conf"
 }
+
+# ----------------------------------------------------------------- nginx and updates
+# The same idea for nginx (installer/nginx-security.conf), and a look at which updates of nginx,
+# PHP and Docker are waiting. Both only inform: nothing is installed or restarted here.
+
+# host_os_key: "debian-13" or "ubuntu-24.04", the name a fixed package build is listed under in
+# nginx-security.conf (builds of different distributions cannot be compared with each other).
+# OS_RELEASE_FILE is for tests.
+host_os_key() {
+    local file="${OS_RELEASE_FILE:-/etc/os-release}" id version
+    [ -r "$file" ] || return 0
+    id="$(sed -n 's/^ID=//p' "$file" | head -n 1 | tr -d '"' | tr 'A-Z' 'a-z')"
+    version="$(sed -n 's/^VERSION_ID=//p' "$file" | head -n 1 | tr -d '"')"
+    if [ -n "$id" ] && [ -n "$version" ]; then printf '%s-%s\n' "$id" "$version"; fi
+}
+
+# nginx_package_fixed SPECS OSKEY: succeeds when a "OSKEY:PACKAGE=VERSION" in SPECS is installed at
+# that version or newer. Only the entries of this distribution count.
+nginx_package_fixed() {
+    local spec package required installed
+    for spec in $1; do
+        case "$spec" in
+            "$2:"*)
+                spec=${spec#*:}
+                package=${spec%%=*}
+                required=${spec#*=}
+                installed="$(php_package_version "$package")"
+                if [ -n "$installed" ] && dpkg --compare-versions "$installed" ge "$required" 2>/dev/null; then
+                    return 0
+                fi
+                ;;
+        esac
+    done
+    return 1
+}
+
+# nginx_security_gaps CONF VERSION CHANGELOG OSKEY: prints, one per line, the flaws in CONF that
+# this nginx is not known to have fixed. A flaw counts as fixed by the upstream version (when its
+# branch is listed: 1.30=1.30.7), by the CVE in the package changelog, or by a distribution build
+# at least as new as the fixed one. Unlike PHP, a branch that is not listed IS judged, by the
+# changelog and the distribution build only: Debian's 1.26.3 gets its fixes as backports.
+nginx_security_gaps() {
+    local conf=$1 version=${2%%[!0-9.]*} changelog=$3 oskey=$4
+    local branch="${version%.*}" cve rest pair minimum debs
+
+    if [ ! -r "$conf" ]; then return 0; fi
+
+    while read -r cve rest; do
+        case "$cve" in ''|'#'*) continue ;; esac
+
+        minimum="" debs=""
+        for pair in $rest; do
+            case "$pair" in
+                "$branch="*) minimum="${pair#*=}" ;;
+                *:*=*) debs="$debs $pair" ;;
+            esac
+        done
+
+        if [ -n "$minimum" ] && php_version_ge "$version" "$minimum"; then continue; fi
+        if [ -r "$changelog" ] && php_changelog_text "$changelog" | grep -Eq "(^|[^0-9A-Za-z-])${cve}([^0-9]|\$)"; then continue; fi
+        if nginx_package_fixed "$debs" "$oskey"; then continue; fi
+
+        printf '%s\n' "$cve"
+    done < "$conf"
+}
+
+# pending_host_updates: reads the output of `apt-get -s dist-upgrade` and prints, one per line,
+# "KIND NAME INSTALLED AVAILABLE" for each pending upgrade of nginx, PHP or Docker. KIND is
+# security (from the distribution's security archive), vendor (another repository, such as
+# Docker's) or update (the distribution's ordinary updates). Everything else is ignored.
+pending_host_updates() {
+    awk '
+        /^Inst / && $3 ~ /^\[/ {
+            name = $2
+            if (name !~ /^(nginx(-[a-z0-9.+-]+)?|libnginx-mod-[a-z0-9.+-]+|php([0-9]+\.[0-9]+)?(-[a-z0-9.+-]+)?|docker-ce|docker-ce-cli|docker-ce-rootless-extras|docker\.io|containerd|containerd\.io|runc)$/) next
+            installed = $3; gsub(/[\[\]]/, "", installed)
+            available = substr($4, 2)
+            origins = $0
+            sub(/^[^(]*\([^ ]+ /, "", origins)
+            sub(/\).*$/, "", origins)
+            kind = "update"
+            if (tolower(origins) ~ /security/) kind = "security"
+            else if (origins !~ /^(Debian|Ubuntu):/) kind = "vendor"
+            print kind, name, installed, available
+        }
+    '
+}

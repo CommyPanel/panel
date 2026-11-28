@@ -161,7 +161,7 @@ it('is wired into the installer: PHP is upgraded explicitly and checked before a
 
     expect($setup)->toContain('apt-get install -y -qq --only-upgrade $php_packages')
         ->not->toContain("--only-upgrade 'php*'")
-        ->and($setup)->toMatch('/packages_and_php\(\) \{\s+install_packages\s+detect_php\s+check_php_security\s+\}/')
+        ->and($setup)->toMatch('/packages_and_php\(\) \{\s+install_packages\s+detect_php\s+check_php_security\s+check_nginx_security\s+\}/')
         ->and($setup)->toContain('COMMYPANEL_ALLOW_VULNERABLE_PHP');
 });
 
