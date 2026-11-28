@@ -144,6 +144,7 @@ func run() error {
 		System:    func() system.Status { return system.Collect(*dataDir) },
 		Info:      system.NewReader(*dataDir).Info,
 		Addresses: system.ReadAddresses,
+		Updates:   system.NewUpdateReader().Updates,
 	})
 
 	ln, err := listen(*socket, *group, *dryRun)

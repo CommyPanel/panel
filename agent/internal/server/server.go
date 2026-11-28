@@ -173,6 +173,9 @@ type Options struct {
 	Info func(ctx context.Context) system.Info
 	// Addresses reads the public IP addresses on this machine's interfaces.
 	Addresses func() system.Addresses
+	// Updates lists pending package updates for nginx, PHP and Docker and the services that
+	// need a restart. Read-only.
+	Updates func(ctx context.Context) system.Updates
 }
 
 type Server struct {
@@ -208,6 +211,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/status", s.status)
 	mux.HandleFunc("GET /v1/system/info", s.systemInfo)
 	mux.HandleFunc("GET /v1/system/addresses", s.systemAddresses)
+	mux.HandleFunc("GET /v1/system/updates", s.systemUpdates)
 	mux.HandleFunc("GET /v1/system/usage", s.systemUsage)
 	mux.HandleFunc("GET /v1/traffic/{site}", s.trafficRange)
 	mux.HandleFunc("GET /v1/nginx/status", s.nginxStatus)
@@ -359,6 +363,17 @@ func (s *Server) systemAddresses(w http.ResponseWriter, r *http.Request) {
 		read = system.ReadAddresses
 	}
 	writeJSON(w, http.StatusOK, read())
+}
+
+// systemUpdates answers which updates of nginx, PHP and Docker are waiting and which services
+// still run a replaced program. It only looks (an apt simulation and /proc); it installs and
+// restarts nothing.
+func (s *Server) systemUpdates(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Updates == nil {
+		writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "update checks are not available"})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.opts.Updates(r.Context()))
 }
 
 // systemUsage returns the latest CPU, memory, disk and network readings of the

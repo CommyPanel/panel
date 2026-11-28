@@ -640,13 +640,17 @@ func TestServerPageEndpoints(t *testing.T) {
 		Info: func(context.Context) system.Info {
 			return system.Info{Hostname: "box", Services: []system.Service{{Name: "nginx", State: "active"}}}
 		},
+		Updates: func(context.Context) system.Updates {
+			return system.Updates{Supported: true, Restarts: []system.RestartNeeded{{Service: "nginx"}}}
+		},
 	})
 
 	for path, want := range map[string]string{
-		"/v1/system/info":   `"hostname":"box"`,
-		"/v1/nginx/status":  `"version":"1.26.0"`,
-		"/v1/docker/info":   `"server_version":"27.0.1"`,
-		"/v1/docker/images": `"commypanel/demo:1"`,
+		"/v1/system/info":    `"hostname":"box"`,
+		"/v1/nginx/status":   `"version":"1.26.0"`,
+		"/v1/docker/info":    `"server_version":"27.0.1"`,
+		"/v1/docker/images":  `"commypanel/demo:1"`,
+		"/v1/system/updates": `"service":"nginx"`,
 	} {
 		rec := do(t, s, "GET", path, "")
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), want) {
@@ -664,7 +668,7 @@ func TestServerPageEndpoints(t *testing.T) {
 
 func TestServerPageEndpointsNeedAuthorization(t *testing.T) {
 	s := New(Options{Nginx: &fakeNginx{}, Docker: &fakeDocker{}})
-	for _, path := range []string{"/v1/system/info", "/v1/nginx/status", "/v1/docker/info", "/v1/docker/images"} {
+	for _, path := range []string{"/v1/system/info", "/v1/system/updates", "/v1/nginx/status", "/v1/docker/info", "/v1/docker/images"} {
 		if rec := do(t, s, "GET", path, ""); rec.Code != http.StatusForbidden {
 			t.Errorf("GET %s = %d, want 403", path, rec.Code)
 		}
