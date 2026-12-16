@@ -187,6 +187,15 @@ describe('the front-end build', function () {
             ->toContain('COPY --from=assets /usr/local/bin/node /usr/local/bin/node');
     });
 
+    it('says in the build log what the SSR build does, or why there is none', function () {
+        $with = laravelPlan(['package.json' => json_encode(['scripts' => ['build' => 'vite build && vite build --ssr']])], options: ['ssr' => true]);
+        $without = laravelPlan(['package.json' => json_encode(['scripts' => ['build' => 'vite build']])], options: ['ssr' => true]);
+
+        expect($with->notes)->toContain('Building the Inertia SSR bundle with `build`; Node stays in the image for `php artisan inertia:start-ssr`.')
+            ->and(collect($without->notes)->contains(fn (string $note) => str_contains($note, 'no SSR bundle is made and the SSR service will not start')))->toBeTrue()
+            ->and(collect(laravelPlan()->notes)->contains(fn (string $note) => str_contains($note, 'SSR')))->toBeFalse();
+    });
+
     it('builds the SSR bundle and keeps Node in the image when SSR is on', function () {
         $plan = laravelPlan(['package.json' => json_encode(['scripts' => ['build' => 'vite build', 'build:ssr' => 'vite build && vite build --ssr']])], options: ['ssr' => true]);
 

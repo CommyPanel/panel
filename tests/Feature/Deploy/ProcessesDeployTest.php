@@ -101,6 +101,8 @@ describe('starting a release', function () {
             ->and($queue->volumes)->toBe($web->volumes)
             ->and($queue->restart)->toBe('unless-stopped')
             ->and($queue->process)->toBe('queue')
+            ->and($queue->aliases)->toBe(['queue']) // a name that stays the same in every release
+            ->and($web->aliases)->toBe([])
             ->and($queue->stopTimeout)->toBe(90)
             ->and($queue->memoryLimitMb)->toBe(128)
             ->and($web->command)->toBeNull()

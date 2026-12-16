@@ -7,6 +7,7 @@ use App\Deploy\Source\SourceFetcher;
 use App\Deploy\Stacks\Laravel\InspectSource;
 use App\Deploy\Traffic\TrafficSwitcher;
 use App\Enums\DeploymentStatus;
+use App\Enums\ProcessKind;
 use App\Enums\SetupStep;
 use App\Enums\SourceType;
 use App\Enums\Stack;
@@ -15,6 +16,7 @@ use App\Host\Drivers\FakeHostDriver;
 use App\Host\HostDriver;
 use App\Jobs\InspectSourceJob;
 use App\Models\App;
+use App\Models\AppProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -179,6 +181,47 @@ describe('deploying a Laravel app', function () {
         ($this->deploy)();
 
         expect($this->host->context['Dockerfile.commypanel'])->toContain('FROM php:8.3-fpm-bookworm')->not->toContain('AS assets');
+    });
+
+    describe('Inertia SSR', function () {
+        beforeEach(function () {
+            // Inertia 3's default: the plain build script builds the SSR bundle too.
+            $this->fetcher->files = sampleLaravel(['package.json' => json_encode(['scripts' => ['build' => 'vite build && vite build --ssr']])]);
+            $this->ssr = fn (ProcessKind $kind, ?string $command, bool $enabled = true) => AppProcess::query()->create([
+                'app_id' => $this->shop->id, 'name' => $kind === ProcessKind::Ssr ? 'ssr' : 'ssr-server', 'kind' => $kind, 'command' => $command, 'enabled' => $enabled,
+            ]);
+        });
+
+        it('ships the bundle and Node when the SSR service is on', function () {
+            ($this->ssr)(ProcessKind::Ssr, 'php artisan inertia:start-ssr');
+
+            ($this->deploy)();
+
+            expect($this->host->context['Dockerfile.commypanel'])
+                ->toContain('COPY --from=assets --chown=www-data:www-data /app/bootstrap/ssr /app/bootstrap/ssr')
+                ->toContain('COPY --from=assets /usr/local/bin/node /usr/local/bin/node');
+        });
+
+        it('does the same for a service the person made by hand that starts the SSR server', function () {
+            ($this->ssr)(ProcessKind::Custom, 'php artisan inertia:start-ssr');
+
+            ($this->deploy)();
+
+            expect($this->host->context['Dockerfile.commypanel'])->toContain('/app/bootstrap/ssr');
+        });
+
+        it('leaves them out when no SSR service is on, or it is switched off', function () {
+            ($this->deploy)();
+            expect($this->host->context['Dockerfile.commypanel'])->not->toContain('bootstrap/ssr');
+
+            ($this->ssr)(ProcessKind::Ssr, 'php artisan inertia:start-ssr', enabled: false);
+            ($this->deploy)();
+            expect($this->host->context['Dockerfile.commypanel'])->not->toContain('bootstrap/ssr');
+
+            ($this->ssr)(ProcessKind::Custom, 'php artisan queue:work');
+            ($this->deploy)();
+            expect($this->host->context['Dockerfile.commypanel'])->not->toContain('bootstrap/ssr');
+        });
     });
 
     it('lets the repository\'s own .dockerignore keep its rules but never hide the stack\'s files', function () {

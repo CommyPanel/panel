@@ -219,7 +219,15 @@ class DeployApp
         $log->step("Commit {$sha}.");
 
         try {
-            $plan = $this->detector->plan($workDir, $app->container_port, $app->stack_options ?? []);
+            // An SSR service needs its bundle in the image, whatever the wizard's options say. Only Laravel apps
+            // have services, and a stack ignores options it does not know.
+            $options = $app->stack_options ?? [];
+
+            if (AppProcesses::runsSsr($app)) {
+                $options['ssr'] = true;
+            }
+
+            $plan = $this->detector->plan($workDir, $app->container_port, $options);
         } catch (DetectionFailed $e) {
             throw new DeploymentFailed($e->getMessage(), 0, $e);
         }

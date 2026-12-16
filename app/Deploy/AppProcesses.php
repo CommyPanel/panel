@@ -20,6 +20,22 @@ class AppProcesses
     /**
      * Whether the app is a Laravel app (or is being made as one): it always has a scheduler row.
      */
+    /**
+     * Whether the app runs Inertia SSR: an enabled service of that kind, or an enabled one of the
+     * person's own whose command starts the SSR server. The build must then make the SSR bundle and
+     * keep Node in the image, which the `ssr` stack option asks for.
+     */
+    public static function runsSsr(App $app): bool
+    {
+        foreach ($app->processes()->where('enabled', true)->get() as $process) {
+            if ($process->kind === ProcessKind::Ssr || str_contains((string) $process->command, 'inertia:start-ssr')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function isLaravel(App $app): bool
     {
         return $app->stack === Stack::Laravel || $app->stack_hint === Stack::Laravel;

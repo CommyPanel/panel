@@ -333,6 +333,9 @@ class ReleaseProcesses
             cpuLimit: $app->cpu_limit === null ? null : (float) $app->cpu_limit,
             volumes: $this->volumes->mounts($app),
             network: $app->networkName(),
+            // The name of the service on the app's own network, the same in every release (the container's own
+            // name carries the release number), so the web process can reach it: http://ssr:13714.
+            aliases: [(string) $entry['name']],
             networks: $this->links->attachments($app, providing: false),
             command: $argv,
             stopTimeout: (int) ($entry['grace'] ?? 30),

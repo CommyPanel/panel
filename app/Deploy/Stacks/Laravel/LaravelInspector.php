@@ -130,7 +130,7 @@ final class LaravelInspector
                 'default_command' => 'php artisan inertia:start-ssr', 'supported' => true, 'default_enabled' => false,
                 'overlap' => 'stop_first', 'needs_node' => true,
                 'note' => 'Renders Inertia pages on the server. It needs the SSR build (a build:ssr script, or a build script that runs vite build --ssr) and Node in the image, which the build adds when this is on.',
-                'env_note' => 'The web process finds it through INERTIA_SSR_URL, which must point at this process rather than at 127.0.0.1.',
+                'env_note' => 'The web process finds it through INERTIA_SSR_URL, which must point at this service by its name rather than at 127.0.0.1, for example http://ssr:13714.',
             ];
         }
 

@@ -71,6 +71,6 @@ The dedicated option makes a database server only this app uses. Its user may **
 ## Good to know
 
 - Uploads over 1 MB also need a higher limit in CommyPanel's own nginx: new Laravel apps get `client_max_body_size 100m;` on the Nginx tab, which you can change.
-- Inertia SSR runs in its own container: set `INERTIA_SSR_URL` to that service's address (the Services page shows it).
+- Inertia SSR runs in its own container. Switching the **Inertia SSR** service on (or adding one of your own that runs `php artisan inertia:start-ssr`) makes the build keep the SSR bundle (`bootstrap/ssr`) and Node in the image; your build script must build the bundle (`vite build --ssr`, in `build` or in a `build:ssr` script), and the build log says so when it does not. Every service answers on the app's network by its name, the same in every release, so set `INERTIA_SSR_URL=http://ssr:13714` (use the service's own name if you called it something else).
 - **Not supported yet:** Laravel Reverb (it needs a public websocket port), Laravel Octane (bring your own Dockerfile to run it) and private Composer packages (`auth.json`).
 - The web server and php-fpm run together in one container: if either stops, the container stops and is started again.

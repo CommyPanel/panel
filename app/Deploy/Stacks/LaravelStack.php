@@ -148,6 +148,12 @@ class LaravelStack implements StackDefinition
             $notes[] = 'package.json has no build script, so no front-end build runs.';
         }
 
+        if (($options['ssr'] ?? false) === true) {
+            $notes[] = $buildSsr
+                ? "Building the Inertia SSR bundle with `{$script}`; Node stays in the image for `php artisan inertia:start-ssr`."
+                : 'Inertia SSR is on, but package.json has no build:ssr script and its build script does not run `vite build --ssr`, so no SSR bundle is made and the SSR service will not start. Add `vite build --ssr` to the build script.';
+        }
+
         if ($project->octaneInstalled()) {
             $notes[] = 'laravel/octane is installed, but this image serves the app with PHP-FPM. To run Octane, add a Dockerfile to the repository.';
         }
