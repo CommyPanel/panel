@@ -41,6 +41,11 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      # A known security advisory in a package that ships with the panel fails the build. Development
+      # packages are not checked here: they are never installed on a server.
+      - name: Audit the PHP dependencies
+        run: composer audit --no-dev
+
       - name: Test the agent
         working-directory: agent
         run: |
