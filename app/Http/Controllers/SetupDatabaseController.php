@@ -83,8 +83,19 @@ class SetupDatabaseController extends Controller
             'server_name' => ['nullable', 'string', 'min:2', 'max:60'],
         ]);
 
+        // What the setup step is told: exactly these fields, whatever else a request carried.
+        $choice = [
+            'mode' => (string) $data['mode'],
+            'database_id' => $data['database_id'] ?? null,
+            'server' => $data['server'] ?? null,
+            'name' => $data['name'] ?? null,
+            'engine' => $data['engine'] ?? null,
+            'version' => $data['version'] ?? null,
+            'server_name' => $data['server_name'] ?? null,
+        ];
+
         $user = $request->user();
-        $mode = $data['mode'];
+        $mode = $choice['mode'];
 
         // Linking an app to a database hands the app its credentials; making servers and databases is the Databases permission.
         abort_if($mode !== SetupAppDatabase::NONE && ! $user->can(Permissions::APPS_LINKS), 403);
@@ -108,7 +119,7 @@ class SetupDatabaseController extends Controller
         }
 
         try {
-            $setup->apply($app, $data, $user);
+            $setup->apply($app, $choice, $user);
         } catch (DatabaseException $e) {
             throw ValidationException::withMessages([$this->fieldFor($mode) => $e->getMessage()]);
         }

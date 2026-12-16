@@ -57,7 +57,7 @@ class SetupAppDatabase
      * checked here is what only the database can tell: that the database exists, the server runs, the
      * names are free.
      *
-     * @param  array{mode: string, database_id?: int|string|null, server?: string|null, name?: string|null, engine?: string|null, version?: string|null}  $choice
+     * @param  array{mode: string, database_id?: int|string|null, server?: string|null, name?: string|null, engine?: string|null, version?: string|null, server_name?: string|null}  $choice
      *
      * @throws DatabaseException
      */

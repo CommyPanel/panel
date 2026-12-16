@@ -27,15 +27,17 @@ class SetupRedisController extends Controller
             'app' => ['required_if:mode,'.SetupAppRedis::EXISTING, 'nullable', 'string', 'max:60'],
         ]);
 
+        $choice = ['mode' => (string) $data['mode'], 'app' => $data['app'] ?? null];
+
         $user = $request->user();
-        $mode = $data['mode'];
+        $mode = $choice['mode'];
 
         // Linking hands the app the Redis password; a new Redis is a new app.
         abort_if($mode !== SetupAppRedis::NONE && ! $user->can(Permissions::APPS_LINKS), 403);
         abort_if($mode === SetupAppRedis::NEW && ! $user->can(Permissions::APPS_CREATE), 403);
 
         try {
-            $setup->apply($app, $data, $user);
+            $setup->apply($app, $choice, $user);
         } catch (DatabaseException $e) {
             throw ValidationException::withMessages([$mode === SetupAppRedis::EXISTING ? 'app' : 'mode' => $e->getMessage()]);
         }
