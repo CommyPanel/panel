@@ -32,12 +32,12 @@
         "tailwind-merge": "^3.7.3",
         "tailwindcss": "^4.0.0",
         "typescript": "^7.0.2",
-        "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
     },
     "devDependencies": {
         "@laravel/vite-plugin-wayfinder": "^0.1.3",
         "@rolldown/plugin-babel": "^0.3.2",
-        "@types/node": "^26.6.12",
+        "@types/node": "^22.20.8",
         "babel-plugin-react-compiler": "^1.0.0",
         "vite-plus": "1.10.0"
     },
@@ -48,6 +48,6 @@
         "lightningcss-linux-x64-gnu": "^1.29.1"
     },
     "overrides": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
     }
 }
