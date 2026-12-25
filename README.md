@@ -189,6 +189,7 @@ A server panel holds the keys to the machine, so this is taken seriously:
 - nginx configuration is rendered by the agent from templates and checked with `nginx -t` before it is applied. The one user-written part, custom directives, is parsed against an allow-list and never pasted into a file.
 - Secrets (environment variables, database passwords, tokens, keys) are encrypted at rest and never shown again. Dangerous actions ask for your password and are recorded in the audit log.
 - Optional two-factor authentication, login rate limiting, fine-grained roles, and nobody can hand out more access than they hold.
+- The panel's domain can be limited to IP addresses you list and put behind an nginx password (see [Installing](docs/installing.md#limiting-who-reaches-the-panel)). A domain that points at the server but belongs to no app never shows the panel.
 - Releases are published with a checksum, and the installer refuses a file that does not match.
 
 Found something? Please follow [SECURITY.md](SECURITY.md) and report it privately.
@@ -230,9 +231,7 @@ CommyPanel is pre-1.0. What you should know before you rely on it:
 
 **Databases and backups**
 
-- A dump is restored into a **new** database only; there is no "replace the existing one" mode.
-- Backups copied to S3 storage are not read back by the panel. Download and load them by hand, as the docs show. Restoring onto a **new server** is manual.
-- App volumes are archived on demand and restored by hand.
+- Backups copied to S3 storage can be listed and downloaded in the panel but are not restored from there. Restoring onto a **new server** is manual.
 - pgAdmin is large (about 600 MB), so the first time you open a PostgreSQL database it takes a while to download.
 - The database tools are served on their own port (2053). Browsers share cookies between ports, so a flaw inside a tool could still fill your browser's cookie storage for that host. A separate host name would remove this and is waiting on wildcard certificates.
 

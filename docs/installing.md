@@ -50,6 +50,20 @@ CommyPanel does not change your firewall. Open ports 80, 443 and the panel port,
 sudo ufw allow 80,443,8443/tcp
 ```
 
+## Limiting who reaches the panel
+
+Once the panel has a domain, **Server → nginx** can put a user name and password in front of it (asked by nginx, before the panel's own sign-in) and limit it to the IP addresses and networks you list, together with the database tools on that domain. The list is refused if your own address is not on it. Webhooks are let through, and the API keeps using its tokens (the address list applies to it, the password does not).
+
+Neither applies to the panel's address by IP (port 8443 by default), so that stays the way in if something goes wrong; close its port in your firewall if you do not want it open. If you are locked out of the domain:
+
+```bash
+sudo commypanel access:reset             # both
+sudo commypanel access:reset password    # only the nginx password
+sudo commypanel access:reset addresses   # only the address list
+```
+
+A domain that points at the server but belongs to no app gets no answer over HTTPS and a 404 over HTTP.
+
 ## Upgrading
 
 ```bash
@@ -109,6 +123,7 @@ To restore, on the server: `sudo commypanel restore FILE`, with the name of a ba
 ```
 sudo commypanel setup-url          one-time link to create the first admin
 sudo commypanel admin:reset EMAIL  new random password for an admin, and turns off its 2FA
+sudo commypanel access:reset       lift the nginx password and address list of the panel's domain
 sudo commypanel status             version, services and panel address
 sudo commypanel logs               follow the logs
 sudo commypanel upgrade            upgrade
