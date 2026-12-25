@@ -311,6 +311,10 @@ class AgentHostDriver implements HostDriver
             ),
             'custom' => $site->custom === '' ? null : $site->custom,
             'rollout' => $site->rollout === null ? null : ['port' => $site->rollout->port, 'percent' => $site->rollout->percent],
+            'access' => $site->access === null ? null : array_filter([
+                'allow' => $site->access->allow,
+                'auth' => $site->access->user === null ? null : ['user' => $site->access->user, 'hash' => $site->access->hash],
+            ]),
         ], fn ($value) => $value !== null);
     }
 

@@ -3,15 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Audit\AuditLogger;
+use App\Auth\Permissions;
+use App\Dns\PanelDomain;
 use App\Host\Exceptions\HostOperationFailed;
 use App\Host\HostDriver;
+use App\Tls\PanelAccess;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ServerNginxController extends Controller
 {
-    public function index(HostDriver $host): Response
+    public function index(Request $request, HostDriver $host, PanelAccess $access, PanelDomain $panel): Response
     {
         try {
             $status = $host->nginxStatus();
@@ -21,8 +25,17 @@ class ServerNginxController extends Controller
             $error = $e->getMessage();
         }
 
+        // The allowed addresses and the user name are for the people who may change them.
+        $manage = (bool) $request->user()?->can(Permissions::SERVER_MANAGE);
+
         return Inertia::render('server/nginx', [
             'error' => $error,
+            'access' => $manage ? [
+                'domain' => $panel->name(),
+                'username' => $access->username(),
+                'addresses' => $access->addresses(),
+                'your_address' => (string) $request->ip(),
+            ] : null,
             'nginx' => $status === null ? null : [
                 'available' => $status->available,
                 'running' => $status->running,

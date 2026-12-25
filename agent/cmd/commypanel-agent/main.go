@@ -107,7 +107,7 @@ func run() error {
 		return fmt.Errorf("state directory: %w", err)
 	}
 
-	mgr := nginx.NewManager(nginx.Config{SitesDir: *sitesDir, DataDir: *dataDir, StateDir: *stateDir, DryRun: *dryRun, TerminalSocket: *termSocket, ToolsSocket: *toolSocket, ToolsPort: *toolsPort, MetricsSocket: *metricsSock}, nil)
+	mgr := nginx.NewManager(nginx.Config{SitesDir: *sitesDir, DataDir: *dataDir, StateDir: *stateDir, DryRun: *dryRun, TerminalSocket: *termSocket, ToolsSocket: *toolSocket, ToolsPort: *toolsPort, MetricsSocket: *metricsSock, WebGroup: *termGroup}, nil)
 	dockerMgr := docker.NewManager(docker.Config{
 		DataDir: *dataDir, StateDir: *stateDir, DryRun: *dryRun,
 		DefaultMemoryMB: *defMemory, DefaultCPUs: *defCPUs,

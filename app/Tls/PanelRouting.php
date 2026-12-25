@@ -14,7 +14,11 @@ use App\Host\HostDriver;
  */
 class PanelRouting
 {
-    public function __construct(private readonly HostDriver $host, private readonly PanelDomain $panel) {}
+    public function __construct(
+        private readonly HostDriver $host,
+        private readonly PanelDomain $panel,
+        private readonly PanelAccess $access,
+    ) {}
 
     public function sync(): void
     {
@@ -34,6 +38,7 @@ class PanelRouting
             // nginx refuses a request body over 1 MB unless told otherwise, so project and backup uploads
             // would fail on the panel's own domain. The same limit as the panel's address by IP (and PHP's).
             custom: "client_max_body_size 64m;\n",
+            access: $this->access->forNginx(),
         ));
     }
 }

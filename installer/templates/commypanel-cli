@@ -27,6 +27,8 @@ Usage: sudo commypanel <command>
 
   setup-url            Print a one-time link to create the first admin account
   admin:reset EMAIL    Set a new random password for an admin and switch off its 2FA
+  access:reset [password|addresses]
+                       Lift the nginx password and address limit of the panel's domain
   status               Show the version, services and panel address
   logs                 Follow the logs of all CommyPanel services
   upgrade [--version X]  Upgrade to the latest (or a given) release
@@ -49,6 +51,10 @@ case "$command" in
         require_root admin:reset "$@"
         [ "$#" -ge 1 ] || die "Usage: sudo commypanel admin:reset EMAIL"
         artisan admin:reset "$1"
+        ;;
+    access:reset)
+        require_root access:reset "$@"
+        artisan commypanel:reset-access "${1:-all}"
         ;;
     status)
         printf 'Version: %s\n' "$(cat "$PREFIX/current/VERSION" 2>/dev/null || echo unknown)"

@@ -2,6 +2,8 @@ import { router, usePage } from '@inertiajs/react';
 import { FlaskConical, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import ServerNginxController from '@/actions/App/Http/Controllers/ServerNginxController';
+import { PanelAccessCards } from '@/components/server/panel-access-cards';
+import type { PanelAccess } from '@/components/server/panel-access-cards';
 import { ServerLayout } from '@/components/server/server-layout';
 import { StateMark } from '@/components/server/state-mark';
 import { Alert } from '@/components/ui/alert';
@@ -25,9 +27,11 @@ type Props = {
             modified: number;
         }[];
     } | null;
+    /** Only for people who may change it. */
+    access: PanelAccess | null;
 };
 
-export default function Nginx({ error, nginx }: Props) {
+export default function Nginx({ error, nginx, access }: Props) {
     const { t } = useT();
     const { errors } = usePage().props;
     const [busy, setBusy] = useState<'test' | 'reload' | null>(null);
@@ -211,6 +215,8 @@ export default function Nginx({ error, nginx }: Props) {
                     </Card>
                 </>
             )}
+
+            {access && <PanelAccessCards access={access} />}
         </ServerLayout>
     );
 }

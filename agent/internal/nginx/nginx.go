@@ -38,6 +38,8 @@ type Site struct {
 	// Rollout sends a share of the visitors to a second container (a new release) while
 	// UpstreamPort stays the one everybody else gets.
 	Rollout *Rollout `json:"rollout,omitempty"`
+	// Access limits who reaches the panel's own domain (see access.go).
+	Access *Access `json:"access,omitempty"`
 }
 
 // Rollout is a gradual rollout: Percent of the visitors (1 to 99) get the container on
@@ -110,6 +112,14 @@ func (s Site) Validate() error {
 			return &validate.InputError{Msg: "a rollout's share must be between 1 and 99 percent"}
 		}
 	}
+	if s.Access != nil {
+		if s.Name != panelSiteName {
+			return &validate.InputError{Msg: "only the panel's own site can limit access"}
+		}
+		if err := s.Access.validate(); err != nil {
+			return err
+		}
+	}
 	_, err := CheckCustom(s.Custom)
 	return err
 }
@@ -178,6 +188,8 @@ type Config struct {
 	// MetricsSocket is the Unix datagram socket nginx writes one line per proxied request
 	// to (see package traffic). Empty turns request statistics off.
 	MetricsSocket string
+	// WebGroup is the web server's group, which may read the panel's password file.
+	WebGroup string
 	// ProcDir is where the kernel's /proc lives (only tests change it).
 	ProcDir string
 }
@@ -186,8 +198,8 @@ type Manager struct {
 	cfg Config
 	run Runner
 
-	http2Once   sync.Once
-	http2Modern bool
+	versionOnce   sync.Once
+	versionOutput string
 }
 
 func NewManager(cfg Config, run Runner) *Manager {
@@ -205,7 +217,12 @@ func NewManager(cfg Config, run Runner) *Manager {
 const panelSiteName = "panel"
 
 var siteTmpl = template.Must(template.New("site").Parse(`# Managed by CommyPanel. Do not edit; changes are overwritten.
-{{if .MetricsSocket}}log_format {{.LogFormat}} '{{.Name}}|$status|$request_time|$upstream_addr|$upstream_status|$upstream_response_time';
+{{if .AuthFile}}# The login nginx asks for is not passed on to the panel; an API token is.
+map $http_authorization $cp_panel_authorization {
+    "~*^basic " "";
+    default $http_authorization;
+}
+{{end}}{{if .MetricsSocket}}log_format {{.LogFormat}} '{{.Name}}|$status|$request_time|$upstream_addr|$upstream_status|$upstream_response_time';
 {{end}}{{with .Rollout}}
 # Gradual rollout: {{.Percent}}% of visitors get the new release. A visitor is given a bucket
 # from 00 to 99 once and keeps it in a cookie, so they stay on one version.
@@ -254,6 +271,14 @@ server {
     ssl_certificate {{.CertDir}}/fullchain.pem;
     ssl_certificate_key {{.CertDir}}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+{{end}}{{if .Allow}}
+    # Only these addresses may use the panel on its own domain.
+{{range .Allow}}    allow {{.}};
+{{end}}    deny all;
+{{end}}{{if .AuthFile}}
+    auth_basic "CommyPanel";
+    auth_basic_user_file {{.AuthFile}};
+    proxy_set_header Authorization $cp_panel_authorization;
 {{end}}
     # Shared by the app's location / and by locations added as custom directives.
     proxy_http_version 1.1;
@@ -271,7 +296,9 @@ server {
     # Browser terminals: a WebSocket to the agent's terminal socket, which only
     # accepts a single-use ticket.
     location = /terminal {
-        proxy_pass http://unix:{{.TerminalSocket}};
+{{if .AuthFile}}        # A single-use ticket opens a terminal; not every browser repeats the login on a WebSocket.
+        auth_basic off;
+{{end}}        proxy_pass http://unix:{{.TerminalSocket}};
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -279,6 +306,26 @@ server {
         proxy_read_timeout 7200s;
         proxy_send_timeout 7200s;
         proxy_buffering off;
+    }
+{{end}}{{if or .Allow .AuthFile}}
+    # Called by Git hosts, which prove themselves with a signature. The second check makes
+    # sure the address as sent is what nginx matched, not one that only resolves to it.
+    location ^~ /webhooks/ {
+{{if .Allow}}        allow all;
+{{end}}        auth_basic off;
+        if ($request_uri !~ "^/webhooks/") {
+            return 403;
+        }
+        proxy_pass http://127.0.0.1:{{.Port}};
+    }
+{{end}}{{if .AuthFile}}
+    # The API takes a bearer token, which uses the header a login would need.
+    location ^~ /api/ {
+        auth_basic off;
+        if ($request_uri !~ "^/api/") {
+            return 403;
+        }
+        proxy_pass http://127.0.0.1:{{.Port}};
     }
 {{end}}
     location / {
@@ -297,7 +344,10 @@ server {
     ssl_certificate {{.CertDir}}/fullchain.pem;
     ssl_certificate_key {{.CertDir}}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
-
+{{if .Allow}}
+{{range .Allow}}    allow {{.}};
+{{end}}    deny all;
+{{end}}
     server_tokens off;
     client_max_body_size 130m;
 
@@ -359,20 +409,43 @@ server {
         return 404;
     }
 }
-`))
+{{if .RejectTLS}}
+# HTTPS for a name no site serves (a domain pointed here with no app, or the bare IP
+# address) is refused during the handshake, so it never lands on another site.
+server {
+    listen 443 ssl default_server;
+{{if $.IPv6}}    listen [::]:443 ssl default_server;
+{{end}}    server_name _;
 
-// EnsureDefaultSite writes the catch-all port-80 site that serves ACME
-// challenges. If nginx rejects it (for example because another default_server
-// exists) the file is removed again and the error returned.
+    ssl_reject_handshake on;
+}
+{{end}}`))
+
+// EnsureDefaultSite writes the catch-all site: port 80 serves ACME challenges and
+// port 443 refuses names no site serves. If nginx rejects the HTTPS part (another
+// default_server on 443, for example) the port-80 part is still installed. If that is
+// rejected too the file is put back as it was and the error returned.
 func (m *Manager) EnsureDefaultSite(ctx context.Context) error {
-	var buf bytes.Buffer
-	if err := defaultTmpl.Execute(&buf, struct {
-		Webroot string
-		IPv6    bool
-	}{filepath.Join(m.cfg.StateDir, "acme-webroot"), m.ipv6()}); err != nil {
+	if err := os.MkdirAll(filepath.Join(m.cfg.StateDir, "acme-webroot"), 0o755); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Join(m.cfg.StateDir, "acme-webroot"), 0o755); err != nil {
+	if !m.atLeast(1, 19, 4) {
+		return m.writeDefaultSite(ctx, false)
+	}
+	err := m.writeDefaultSite(ctx, true)
+	if err == nil {
+		return nil
+	}
+	slog.Warn("could not refuse unknown names on port 443", "err", err)
+	return m.writeDefaultSite(ctx, false)
+}
+
+func (m *Manager) writeDefaultSite(ctx context.Context, rejectTLS bool) error {
+	var buf bytes.Buffer
+	if err := defaultTmpl.Execute(&buf, struct {
+		Webroot         string
+		IPv6, RejectTLS bool
+	}{filepath.Join(m.cfg.StateDir, "acme-webroot"), m.ipv6(), rejectTLS}); err != nil {
 		return err
 	}
 	path := filepath.Join(m.cfg.SitesDir, "00-commypanel-default.conf")
@@ -388,6 +461,21 @@ func (m *Manager) EnsureDefaultSite(ctx context.Context) error {
 		return err
 	}
 	return nil
+}
+
+// atLeast reports whether the installed nginx is the given version or later, asking
+// nginx once. A version that cannot be read counts as too old.
+func (m *Manager) atLeast(major, minor, patch int) bool {
+	if m.cfg.DryRun {
+		return true
+	}
+	m.versionOnce.Do(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		out, _ := m.run.Run(ctx, "nginx", "-v")
+		m.versionOutput = string(out)
+	})
+	return versionAtLeast(m.versionOutput, major, minor, patch)
 }
 
 // Render returns the nginx config for a validated site.
@@ -407,6 +495,8 @@ func (m *Manager) Render(s Site) (string, error) {
 		IPv6                                                               bool
 		Redirects                                                          []Redirect
 		Rollout                                                            *rolloutData
+		Allow                                                              []string
+		AuthFile                                                           string
 	}{
 		ServerNames:   strings.Join(s.served(), " "),
 		Redirects:     s.Redirects,
@@ -431,6 +521,18 @@ func (m *Manager) Render(s Site) (string, error) {
 		data.MetricsSocket = "" // the panel's own site is not an app: nothing to compare releases on
 		data.TerminalSocket = m.cfg.TerminalSocket
 		data.ToolsSocket, data.ToolsPort = m.cfg.ToolsSocket, m.cfg.ToolsPort
+	}
+	if a := s.Access; a != nil {
+		for _, entry := range a.Allow {
+			canonical, err := allowEntry(entry)
+			if err != nil {
+				return "", err
+			}
+			data.Allow = append(data.Allow, canonical)
+		}
+		if a.Auth != nil {
+			data.AuthFile = m.htpasswdPath()
+		}
 	}
 	if s.Certificate != "" {
 		data.ModernHTTP2 = m.modernHTTP2() // only HTTPS sites use HTTP/2
@@ -503,17 +605,7 @@ var nginxVersionRe = regexp.MustCompile(`nginx/(\d+)\.(\d+)\.(\d+)`)
 // the version cannot be read, get `listen ... ssl http2;`, which every version
 // accepts (newer ones only warn that it is deprecated).
 func (m *Manager) modernHTTP2() bool {
-	m.http2Once.Do(func() {
-		if m.cfg.DryRun {
-			m.http2Modern = true
-			return
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		out, _ := m.run.Run(ctx, "nginx", "-v")
-		m.http2Modern = versionAtLeast(string(out), 1, 25, 1)
-	})
-	return m.http2Modern
+	return m.atLeast(1, 25, 1)
 }
 
 func versionAtLeast(output string, major, minor, patch int) bool {
@@ -549,12 +641,23 @@ func (m *Manager) Apply(ctx context.Context, s Site) error {
 	previous, readErr := os.ReadFile(path)
 	hadPrevious := readErr == nil
 
+	restorePassword := func() {}
+	if s.Access != nil && s.Access.Auth != nil {
+		if restorePassword, err = m.writePassword(*s.Access.Auth); err != nil {
+			return err
+		}
+	}
 	if err := writeAtomic(path, []byte(conf)); err != nil {
+		restorePassword()
 		return fmt.Errorf("write site: %w", err)
 	}
 	if err := m.testAndReload(ctx); err != nil {
 		m.restore(path, previous, hadPrevious)
+		restorePassword()
 		return err
+	}
+	if s.Name == panelSiteName && (s.Access == nil || s.Access.Auth == nil) {
+		_ = os.Remove(m.htpasswdPath())
 	}
 	slog.Info("nginx site applied", "site", s.Name, "dry_run", m.cfg.DryRun)
 	return nil
@@ -576,6 +679,9 @@ func (m *Manager) Remove(ctx context.Context, name string) error {
 	if err := m.testAndReload(ctx); err != nil {
 		m.restore(path, previous, true)
 		return err
+	}
+	if name == panelSiteName {
+		_ = os.Remove(m.htpasswdPath())
 	}
 	slog.Info("nginx site removed", "site", name, "dry_run", m.cfg.DryRun)
 	return nil

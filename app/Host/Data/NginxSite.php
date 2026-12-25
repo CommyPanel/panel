@@ -11,6 +11,7 @@ final readonly class NginxSite
      * @param  array<string, string>  $redirects  domain => the domain it permanently redirects to
      * @param  string|null  $custom  the user's extra directives; the agent checks them against an allow-list
      * @param  NginxRollout|null  $rollout  send a share of the visitors to a second container
+     * @param  NginxAccess|null  $access  who may reach the panel's own site
      */
     public function __construct(
         public string $name,
@@ -20,6 +21,7 @@ final readonly class NginxSite
         public array $redirects = [],
         public ?string $custom = null,
         public ?NginxRollout $rollout = null,
+        public ?NginxAccess $access = null,
     ) {
         ResourceName::assertValid($name);
 

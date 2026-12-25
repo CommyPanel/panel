@@ -202,7 +202,7 @@ func TestEnsureDefaultSite(t *testing.T) {
 			t.Errorf("default site missing %q:\n%s", want, conf)
 		}
 	}
-	if got := strings.Join(run.calls, "|"); got != "nginx -t|nginx -s reload" {
+	if got := strings.Join(run.calls, "|"); got != "nginx -v|nginx -t|nginx -s reload" {
 		t.Errorf("calls = %q", got)
 	}
 

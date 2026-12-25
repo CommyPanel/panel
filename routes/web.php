@@ -50,6 +50,7 @@ use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\ManagedDatabaseController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OwnSessionController;
+use App\Http\Controllers\PanelAccessController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RolloutController;
@@ -308,6 +309,8 @@ Route::middleware('auth')->group(function () {
                 ->middleware('password.confirm')->name('docker.restart');
             Route::post('nginx/test', [ServerNginxController::class, 'test'])->name('nginx.test');
             Route::post('nginx/reload', [ServerNginxController::class, 'reload'])->name('nginx.reload');
+            Route::put('nginx/login', [PanelAccessController::class, 'login'])->middleware('password.confirm')->name('nginx.login');
+            Route::put('nginx/addresses', [PanelAccessController::class, 'addresses'])->middleware('password.confirm')->name('nginx.addresses');
             Route::post('updates/check', [ServerUpdatesController::class, 'check'])->middleware('throttle:6,1')->name('updates.check');
         });
     });
