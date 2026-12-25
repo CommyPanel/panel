@@ -28,6 +28,10 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 5
+    ignore:
+      # Builds run on Node 22; the types follow the Node that is used.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       npm:
         patterns:
