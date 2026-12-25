@@ -50,7 +50,8 @@ export function Tabs<T extends string>({
         <div
             role="tablist"
             aria-label={label}
-            className="flex gap-1 overflow-x-auto border-b border-base-300"
+            // On a phone the tabs share the width in two columns, so none is off screen.
+            className="grid grid-cols-2 gap-x-1 border-b border-base-300 sm:flex sm:overflow-x-auto"
         >
             {tabs.map((tab, index) => (
                 <button
@@ -67,7 +68,7 @@ export function Tabs<T extends string>({
                     onClick={() => onChange(tab.id)}
                     onKeyDown={(event) => onKeyDown(event, index)}
                     className={cn(
-                        '-mb-px flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors',
+                        '-mb-px flex min-w-0 items-center justify-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors sm:shrink-0 sm:px-4 sm:whitespace-nowrap',
                         tab.id === active
                             ? 'border-primary text-primary'
                             : 'border-transparent text-base-content/70 hover:text-base-content',
