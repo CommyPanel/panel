@@ -26,6 +26,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+          cache-dependency-path: agent/go.sum
+
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
@@ -52,6 +59,11 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           go test ./...
+
+      # A known vulnerability that the agent can reach, in Go or in a module, fails the build.
+      - name: Audit the agent
+        working-directory: agent
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
       - name: Run CI Checks
         run: composer ci:check
