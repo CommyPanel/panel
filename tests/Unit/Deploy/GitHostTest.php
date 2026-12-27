@@ -52,3 +52,24 @@ it('links straight to where each provider takes deploy keys', function () {
         expect($provider->deployKeyInstructions('https://github.com/a/b')['steps'])->not->toBeEmpty();
     }
 });
+
+it('links a commit to its page at the Git host', function (string $url, ?string $expected) {
+    expect(GitUrl::commitUrl($url, str_repeat('a1', 20)))->toBe($expected === null ? null : $expected.str_repeat('a1', 20));
+})->with([
+    'github https' => ['https://github.com/acme/shop.git', 'https://github.com/acme/shop/commit/'],
+    'github ssh' => ['git@github.com:acme/shop.git', 'https://github.com/acme/shop/commit/'],
+    'github ssh on 443' => ['ssh://git@ssh.github.com:443/acme/shop.git', 'https://github.com/acme/shop/commit/'],
+    'gitlab subgroup' => ['https://gitlab.com/group/sub/app.git', 'https://gitlab.com/group/sub/app/-/commit/'],
+    'self-hosted gitlab' => ['git@gitlab.example.com:team/app.git', 'https://gitlab.example.com/team/app/-/commit/'],
+    'bitbucket' => ['git@bitbucket.org:team/app.git', 'https://bitbucket.org/team/app/commits/'],
+    'https port is the web port' => ['https://git.example.com:3000/team/app.git', 'https://git.example.com:3000/team/app/commit/'],
+    'ssh port is not' => ['ssh://git@git.example.com:2222/team/app.git', 'https://git.example.com/team/app/commit/'],
+    'no user name in the link' => ['ssh://deploy@git.example.com/team/app', 'https://git.example.com/team/app/commit/'],
+    'azure devops over ssh' => ['git@ssh.dev.azure.com:v3/org/project/repo', null],
+    'self-hosted bitbucket' => ['https://bitbucket.example.com/scm/team/app.git', null],
+    'local path' => ['/srv/repo', null],
+]);
+
+it('does not link something that is not a commit', function (string $sha) {
+    expect(GitUrl::commitUrl('https://github.com/acme/shop.git', $sha))->toBeNull();
+})->with(['unknown', 'template-ntfy-1a2b3c4d', '../../settings', '']);

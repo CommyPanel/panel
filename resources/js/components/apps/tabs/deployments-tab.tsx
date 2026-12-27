@@ -1,3 +1,4 @@
+import { CommitRef } from '@/components/apps/commit-ref';
 import { Link, router } from '@inertiajs/react';
 import { GitCommit, Play, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
@@ -128,7 +129,10 @@ export function DeploymentsTab({ app, deployments }: Props) {
                                                             className="size-3.5"
                                                             aria-hidden
                                                         />
-                                                        {d.commit}
+                                                        <CommitRef
+                                                            commit={d.commit}
+                                                            url={d.commit_url}
+                                                        />
                                                     </code>
                                                     {d.commit_message && (
                                                         <p

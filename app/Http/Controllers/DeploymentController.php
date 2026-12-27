@@ -35,7 +35,7 @@ class DeploymentController extends Controller
     {
         return Inertia::render('apps/deployment', [
             'app' => ['slug' => $app->slug, 'name' => $app->name],
-            'deployment' => AppPresenter::deployment($deployment, withLog: true),
+            'deployment' => AppPresenter::deployment($deployment, $app, withLog: true),
             'safe' => $safe->for($deployment),
         ]);
     }

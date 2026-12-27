@@ -114,7 +114,7 @@ class AppController extends Controller
         return Inertia::render('apps/show', [
             'app' => AppPresenter::settings($app),
             'deployments' => $app->deployments()->latest('number')->limit(15)->get()
-                ->map(fn ($deployment) => AppPresenter::deployment($deployment))->values(),
+                ->map(fn ($deployment) => AppPresenter::deployment($deployment, $app))->values(),
             'env_keys' => $app->envVars()->orderBy('key')->pluck('key')->values(),
             // Names (never values) the app's links provide, shown next to a Laravel app's .env text.
             'env_linked_keys' => AppEnvironment::usesText($app) ? array_keys(app(AppLinks::class)->environment($app)) : [],

@@ -200,6 +200,8 @@ export type DeploymentSummary = {
     stage: DeploymentStage | null;
     finished: boolean;
     commit: string | null;
+    /** The commit's page at the Git host, when the address allows one. */
+    commit_url: string | null;
     commit_message: string | null;
     duration_seconds: number | null;
     is_rollback: boolean;

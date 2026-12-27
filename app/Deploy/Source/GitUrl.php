@@ -65,6 +65,46 @@ final class GitUrl
     }
 
     /**
+     * The web page of a commit, or null when it cannot be told from the address.
+     * Only the host and path are used, so a name or token in the address never
+     * reaches the link.
+     */
+    public static function commitUrl(string $url, string $sha): ?string
+    {
+        $host = self::host($url);
+        $path = self::path($url);
+
+        if ($host === null || $path === null || preg_match('/^[0-9a-f]{40}([0-9a-f]{24})?$/', $sha) !== 1) {
+            return null;
+        }
+
+        // Hosts that offer SSH on port 443 under another name.
+        $host = match ($host) {
+            'ssh.github.com' => 'github.com',
+            'altssh.gitlab.com' => 'gitlab.com',
+            'altssh.bitbucket.org' => 'bitbucket.org',
+            default => $host,
+        };
+
+        // Azure DevOps over SSH and self-hosted Bitbucket have web addresses of another shape.
+        if ($host === 'ssh.dev.azure.com' || str_starts_with($path, 'scm/')) {
+            return null;
+        }
+
+        // A port in an https address is the web server's; one in an ssh address is not.
+        $port = preg_match('#^https://[^/]+?(:\d+)/#', $url, $match) === 1 ? $match[1] : '';
+
+        $page = match (true) {
+            $host === 'bitbucket.org' => 'commits',
+            str_contains($host, 'gitlab') => '-/commit',
+            // GitHub, Gitea, Forgejo and others; GitLab under another name redirects from it.
+            default => 'commit',
+        };
+
+        return "https://{$host}{$port}/{$path}/{$page}/{$sha}";
+    }
+
+    /**
      * The HTTPS form of a repository URL (access tokens only work over HTTPS),
      * or null when it cannot be derived.
      */

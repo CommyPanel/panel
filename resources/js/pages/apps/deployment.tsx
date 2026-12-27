@@ -1,7 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import AppController from '@/actions/App/Http/Controllers/AppController';
+import { CommitRef } from '@/components/apps/commit-ref';
 import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { DeploymentStages } from '@/components/apps/deployment-stages';
@@ -68,10 +70,20 @@ export default function Deployment({ app, deployment, safe }: Props) {
             ? t('Waiting for a worker to pick this up...')
             : t('Working. Output appears here as soon as there is some...');
 
-    const rows: [string, string][] = [
+    const rows: [string, ReactNode][] = [
         [t('Started'), formatDate(deployment.created_at)],
         [t('Finished'), formatDate(deployment.finished_at)],
-        [t('Commit'), deployment.commit ?? '-'],
+        [
+            t('Commit'),
+            deployment.commit ? (
+                <CommitRef
+                    commit={deployment.commit}
+                    url={deployment.commit_url}
+                />
+            ) : (
+                '-'
+            ),
+        ],
         [
             t('Mode'),
             deployment.strategy === 'stop_first'

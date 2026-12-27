@@ -8,6 +8,7 @@ use App\Deploy\ReleaseProcesses;
 use App\Deploy\ReleaseScripts;
 use App\Deploy\Safe\RolloutService;
 use App\Deploy\Source\GitProvider;
+use App\Deploy\Source\GitUrl;
 use App\Enums\AppStatus;
 use App\Enums\CertificateStatus;
 use App\Enums\DeploymentStatus;
@@ -131,7 +132,7 @@ class AppPresenter
     /**
      * @return array<string, mixed>
      */
-    public static function deployment(Deployment $deployment, bool $withLog = false): array
+    public static function deployment(Deployment $deployment, App $app, bool $withLog = false): array
     {
         return [
             'number' => $deployment->number,
@@ -139,6 +140,9 @@ class AppPresenter
             'stage' => $deployment->stage?->value,
             'finished' => $deployment->status->isFinished(),
             'commit' => $deployment->commit_sha === null ? null : substr($deployment->commit_sha, 0, 8),
+            'commit_url' => $app->source_type === SourceType::Git && $deployment->commit_sha !== null && $app->git_url !== null
+                ? GitUrl::commitUrl($app->git_url, $deployment->commit_sha)
+                : null,
             'commit_message' => $deployment->commit_message,
             'duration_seconds' => $deployment->finished_at !== null && $deployment->started_at !== null ? (int) $deployment->started_at->diffInSeconds($deployment->finished_at, true) : null,
             'is_rollback' => $deployment->rolled_back_from_id !== null && ! $deployment->settings_only && ! $deployment->retry,
