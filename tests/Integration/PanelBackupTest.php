@@ -6,6 +6,7 @@ use App\Models\App;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 
 /*
  * These use a real SQLite file, because the point is that VACUUM INTO and the
@@ -162,4 +163,28 @@ it('is done by the backup command, and restored by the restore command only when
     expect(App::query()->pluck('slug')->all())->toBe(['shop']);
 
     expect(Artisan::call('commypanel:restore', ['file' => 'panel-19990101-000000.sqlite.gz', '--force' => true]))->toBe(1);
+});
+
+it('brings a backup from an earlier release up to the current schema', function () {
+    Artisan::call('migrate:rollback', ['--database' => 'main', '--step' => 1, '--force' => true]);
+    expect(Schema::connection('main')->hasColumn('deployments', 'fresh_build'))->toBeFalse();
+    $name = $this->backups->create()['name'];
+    Artisan::call('migrate', ['--database' => 'main', '--force' => true]);
+
+    expect(Artisan::call('commypanel:restore', ['file' => $name, '--force' => true]))->toBe(0)
+        ->and(Schema::connection('main')->hasColumn('deployments', 'fresh_build'))->toBeTrue()
+        ->and(App::query()->pluck('slug')->all())->toBe(['shop']);
+});
+
+it('puts the previous database back when a backup cannot be migrated', function () {
+    // The column of the latest migration is there but not recorded, so running it again fails.
+    DB::connection('main')->table('migrations')->where('migration', 'like', '%add_fresh_build_to_deployments')->delete();
+    $name = $this->backups->create()['name'];
+    DB::connection('main')->table('migrations')->insert(['migration' => '2026_11_27_120000_add_fresh_build_to_deployments', 'batch' => 99]);
+    App::query()->delete();
+    App::factory()->create(['name' => 'Later', 'slug' => 'later']);
+
+    expect(Artisan::call('commypanel:restore', ['file' => $name, '--force' => true]))->toBe(1)
+        ->and(App::query()->pluck('slug')->all())->toBe(['later'])
+        ->and(glob($this->dir.'/db/.restore-*'))->toBe([]);
 });

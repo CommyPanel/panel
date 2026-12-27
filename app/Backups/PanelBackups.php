@@ -3,6 +3,7 @@
 namespace App\Backups;
 
 use App\Backups\Remote\RemoteBackups;
+use Illuminate\Support\Facades\DB;
 use PDO;
 use Throwable;
 
@@ -130,11 +131,12 @@ class PanelBackups
     /**
      * Replace the live database with a backup. The panel's services must be
      * stopped first (the `commypanel restore` command does that); the current
-     * database is backed up before it is overwritten.
+     * database is backed up before it is overwritten, and the name of that backup
+     * is returned.
      *
      * @throws BackupFailed
      */
-    public function restore(string $file): void
+    public function restore(string $file): string
     {
         $live = $this->snapshotter->livePath();
 
@@ -154,23 +156,58 @@ class PanelBackups
             $this->assertIsPanelDatabase($incoming);
 
             // A way back if the wrong file was chosen.
-            $this->create('before');
-
-            if (! @rename($incoming, $live)) {
-                throw new BackupFailed('The database file could not be replaced.');
-            }
-
-            // Leftovers of the old database's write-ahead log would corrupt the restored one.
-            foreach (['-wal', '-shm'] as $extension) {
-                @unlink($live.$extension);
-            }
-
-            @chmod($live, 0600);
+            $before = $this->create('before');
+            $this->replace($incoming, $live);
         } finally {
             if (file_exists($incoming)) {
                 @unlink($incoming);
             }
         }
+
+        return $before['name'];
+    }
+
+    /**
+     * Undo a restore: put a backup back without taking another one first, which
+     * would save the unusable database, possibly over the very file being put back.
+     *
+     * @throws BackupFailed
+     */
+    public function putBack(string $name): void
+    {
+        $file = $this->path($name);
+        $live = $this->snapshotter->livePath() ?? throw new BackupFailed('The panel database is not a file.');
+        $incoming = dirname($live).'/.restore-'.bin2hex(random_bytes(4)).'.sqlite';
+
+        try {
+            $this->decompress($file, $incoming);
+            $this->assertHealthy($incoming);
+            $this->replace($incoming, $live);
+        } finally {
+            if (file_exists($incoming)) {
+                @unlink($incoming);
+            }
+        }
+    }
+
+    /**
+     * @throws BackupFailed
+     */
+    private function replace(string $incoming, string $live): void
+    {
+        // An open connection would keep reading the old file.
+        DB::purge('main');
+
+        if (! @rename($incoming, $live)) {
+            throw new BackupFailed('The database file could not be replaced.');
+        }
+
+        // Leftovers of the old database's write-ahead log would corrupt the restored one.
+        foreach (['-wal', '-shm'] as $extension) {
+            @unlink($live.$extension);
+        }
+
+        @chmod($live, 0600);
     }
 
     /**

@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Backups\BackupFailed;
 use App\Backups\PanelBackups;
 use Illuminate\Console\Command;
+use Spatie\Permission\PermissionRegistrar;
+use Throwable;
 
 class RestoreCommand extends Command
 {
@@ -34,12 +36,38 @@ class RestoreCommand extends Command
         }
 
         try {
-            $backups->restore($file);
+            $before = $backups->restore($file);
         } catch (BackupFailed $e) {
             $this->components->error($e->getMessage());
 
             return self::FAILURE;
         }
+
+        // A backup from an earlier release has the schema of that release.
+        try {
+            $migrated = $this->call('commypanel:migrate', ['--force' => true]) === self::SUCCESS;
+        } catch (Throwable $e) {
+            report($e);
+            $this->components->error($e->getMessage());
+            $migrated = false;
+        }
+
+        if (! $migrated) {
+            try {
+                $backups->putBack($before);
+            } catch (BackupFailed $e) {
+                $this->components->error("The previous database could not be put back: {$e->getMessage()} It is kept as {$before}.");
+
+                return self::FAILURE;
+            }
+
+            $this->components->error('The backup could not be brought up to this version, so the previous database was put back.');
+
+            return self::FAILURE;
+        }
+
+        // Cached roles belong to the database that was replaced.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->components->info('The database was restored. The database as it was before is kept as a backup ending in -before.');
 
