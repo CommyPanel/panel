@@ -13,7 +13,8 @@ use App\Models\User;
  * always for one app and one kind of data. The panel asks, not the model, and the tools check
  * here on every call.
  *
- * Without a yes the answer ends at the question, and goes on with the next request.
+ * Without a yes the answer ends at the question, and goes on with the next request. What was decided
+ * holds until the person asks something new (Conversations::consent).
  *
  * @phpstan-type Ask array{kind: string, app_id: int, app: string, number: int|null}
  */
@@ -50,6 +51,16 @@ class Consent
     public static function about(string $kind, App $app, ?int $number = null): array
     {
         return ['kind' => $kind, 'app_id' => $app->id, 'app' => $app->slug, 'number' => $number];
+    }
+
+    /**
+     * What the question itself allowed, before anything was asked.
+     *
+     * @return Ask|null
+     */
+    public function given(): ?array
+    {
+        return $this->once[0] ?? null;
     }
 
     /**

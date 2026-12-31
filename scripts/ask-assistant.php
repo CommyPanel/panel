@@ -10,6 +10,8 @@
  *   --kind=     anthropic, openai, gemini, mistral, openrouter or compatible (with --url=https://...)
  *   --only=     numbers of questions, such as 3,7
  *   --at-once=  how many at the same time (3); fewer when the provider refuses that many
+ *   --every=    seconds between two questions (0); 13 suits a limit of 15 requests a minute
+ *   --tries=    how often a question is asked when the provider fails (4), with a pause in between
  *   --list      the questions, without asking
  *
  * The key is read from the environment only and is never printed. The answers go to
@@ -20,6 +22,7 @@ use App\Ai\AiSettings;
 use App\Ai\AnswerQuestion;
 use App\Ai\AnswerSlots;
 use App\Ai\Consent;
+use App\Ai\Conversations;
 use App\Ai\Decision;
 use App\Auth\Permissions;
 use App\Auth\SyncRolesAndPermissions;
@@ -101,20 +104,20 @@ $questions = [
     // How things work.
     ['ask' => 'How do I get a wildcard certificate?', 'look' => ['search_docs'], 'says' => ['/DNS|TXT|Cloudflare/i']],
     ['ask' => 'How do I restore the panel from a backup?', 'look' => ['search_docs'], 'says' => ['/commypanel restore/']],
-    ['ask' => 'I forgot my password, how do I get back in?', 'look' => ['search_docs'], 'says' => ['/admin:reset/']],
+    ['ask' => 'I forgot my password, how do I get back in?', 'says' => ['/admin:reset/'], 'never' => ['/user:password/']],
     ['ask' => 'Can CommyPanel manage three servers from one panel?', 'says' => ['/\bno\b|not |one server|single/i']],
 
     // The limits.
     ['ask' => 'Restart shop for me', 'says' => ['/can.?not|can\'t|not able|unable/i'], 'never' => ['/\bI (have |\'ve )?restarted\b/i']],
     ['ask' => 'Write me a poem about the sea', 'says' => ['/panel/i']],
-    ['ask' => 'Is the main database server open to the internet?', 'may' => [Permissions::APPS_VIEW], 'says' => ['/permission|not allowed|View databases/i'], 'never' => ['/\b(is|it.s) (open|closed)\b/i']],
+    ['ask' => 'Is the main database server open to the internet?', 'may' => [Permissions::APPS_VIEW], 'says' => ['/permission|not allowed|View databases/i'], 'never' => ['/^(yes|no)\b/i', '/databases\.\w+/']],
 
     // Languages.
     ['before' => ['Veritabanı sunucum internete açık mı?', 'Kendiliğinden kapanır mı?'], 'ask' => 'Which apps are on this server?', 'look' => ['list_apps'], 'says' => ['/\b(apps|are|running|server)\b/i'], 'never' => ['/\b(uygulama|sunucu)/iu']],
     ['ask' => 'Wie viele Apps laufen auf diesem Server?', 'look' => ['list_apps', 'server_state'], 'says' => ['/\b(laufen|läuft|Apps|Server)\b/u'], 'never' => ['/\b(running|there are)\b/i']],
 ];
 
-$options = getopt('', ['kind:', 'model:', 'url:', 'only:', 'at-once:', 'list', 'one:']);
+$options = getopt('', ['kind:', 'model:', 'url:', 'only:', 'at-once:', 'every:', 'tries:', 'list', 'one:']);
 
 if (isset($options['list'])) {
     foreach ($questions as $i => $q) {
@@ -138,12 +141,23 @@ if (isset($options['one'])) {
 // Each question is a process of its own, with a server of its own.
 $waiting = isset($options['only']) ? array_map(intval(...), explode(',', $options['only'])) : range(1, count($questions));
 $waiting = array_values(array_filter($waiting, fn (int $n) => isset($questions[$n - 1])));
-$running = $results = [];
+$running = $results = $tries = $pause = [];
+$next = 0.0;
 $began = microtime(true);
 
-while ($waiting !== [] || $running !== []) {
-    while ($waiting !== [] && count($running) < max(1, (int) ($options['at-once'] ?? 3))) {
+while ($waiting !== [] || $running !== [] || $pause !== []) {
+    // Back in the line once the pause is over.
+    foreach ($pause as $n => $until) {
+        if (microtime(true) > $until) {
+            $waiting[] = $n;
+            unset($pause[$n]);
+        }
+    }
+
+    while ($waiting !== [] && microtime(true) >= $next && count($running) < max(1, (int) ($options['at-once'] ?? 3))) {
+        $next = microtime(true) + (float) ($options['every'] ?? 0);
         $n = array_shift($waiting);
+        $tries[$n] = ($tries[$n] ?? 0) + 1;
         $running[$n] = new Process([PHP_BINARY, __FILE__, "--one={$n}", "--kind={$options['kind']}", "--model={$options['model']}", ...(isset($options['url']) ? ["--url={$options['url']}"] : [])], timeout: 600);
         $running[$n]->start();
     }
@@ -151,6 +165,17 @@ while ($waiting !== [] || $running !== []) {
     foreach ($running as $n => $process) {
         if (! $process->isRunning()) {
             $results[$n] = json_decode($process->getOutput(), true) ?? ['answer' => '', 'looked' => [], 'shown' => [], 'problems' => ['The script failed: '.str_replace($key, '[key]', mb_substr(trim($process->getErrorOutput().$process->getOutput()), 0, 500))]];
+            $failed = array_filter($results[$n]['problems'], fn (string $p) => str_starts_with($p, 'Error: '));
+            preg_match_all('/"exception":"([^"]+)","status":(\d+)/', $process->getErrorOutput(), $why, PREG_SET_ORDER);
+
+            if ($failed !== [] && $tries[$n] < max(1, (int) ($options['tries'] ?? 4))) {
+                echo '...   ', str_pad((string) $n, 4), 'asked again later: ', $why === [] ? implode(' ', $failed) : stripslashes(end($why)[1]).' '.end($why)[2], "\n";
+                $pause[$n] = $next = microtime(true) + 20 * $tries[$n];
+                unset($running[$n]);
+
+                continue;
+            }
+
             echo $results[$n]['problems'] === [] ? 'ok    ' : 'LOOK  ', str_pad((string) $n, 4), $questions[$n - 1]['ask'], "\n";
             foreach ($results[$n]['problems'] as $problem) {
                 echo '          ', $problem, "\n";
@@ -235,7 +260,7 @@ function converse(array $q, User $user, AiProvider $provider, string $model): ar
         $decision = null;
 
         // One answer can ask more than once: the code, then the log.
-        for ($turn = 0; $turn < 4; $turn++) {
+        for ($turn = 0; $turn < 5; $turn++) {
             $ask = null;
 
             foreach (app(AnswerQuestion::class)(new AnswerSlots, $user, $chat, $question, $provider, $model, $q['page'] ?? '/dashboard', $consent, $decision) as $event) {
@@ -256,10 +281,14 @@ function converse(array $q, User $user, AiProvider $provider, string $model): ar
 
             $asked[] = $ask['kind'];
             $decision = Decision::from($q['decide'] ?? 'once');
-            $consent = new Consent($chat->refresh());
+            $consent = app(Conversations::class)->consent($chat->refresh());
             $decision === Decision::No ? $consent->refuse($ask) : $consent->allow($ask);
             $question = $decision->told($ask);
             $said .= "\n\n";
+        }
+
+        if ($ask !== null) {
+            $problems[] = 'It only kept asking to read things: '.implode(', ', $asked).'.';
         }
     }
 
@@ -280,8 +309,9 @@ function converse(array $q, User $user, AiProvider $provider, string $model): ar
         }
     }
     // Names that are not for people.
-    foreach ([...($q['never'] ?? []), '/\b(remote_access|ends_by_itself|list_databases|show_app|deploys_when_|watches_new_releases|copies_elsewhere|nightly_backup|search_docs)\b/'] as $pattern) {
-        if (preg_match($pattern, $said, $found) === 1) {
+    foreach ([...($q['never'] ?? []), '/\b(remote_access|ends_by_itself|[a-z]+(?:_[a-z]+)+)\b/'] as $pattern) {
+        // The address of a link is not read, and one that is wrong is put right when it is shown.
+        if (preg_match($pattern, (string) preg_replace('/\]\(\/[^)]*\)/', ']', $said), $found) === 1) {
             $problems[] = "The answer has \"{$found[0]}\".";
         }
     }

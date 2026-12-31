@@ -1,3 +1,5 @@
+import pages from './pages.json' with { type: 'json' };
+
 /**
  * The part of Markdown the assistant writes, as data. There is no HTML in it anywhere: what is not
  * recognised stays text, so an answer can never put markup, a script or a picture into the page.
@@ -19,6 +21,44 @@ export type Block =
 
 const DOCS = 'https://commypanel.github.io/docs/';
 
+const PAGES = pages.map(
+    (page) =>
+        new RegExp(
+            `^${page.replace('{name}', '[a-z0-9][a-z0-9-]*').replace('{number}', '\\d+')}$`,
+        ),
+);
+
+/**
+ * The page of the panel an address means. Models put addresses together that do not exist, such as
+ * /apps/shop/env: then it is the page above it, or null when there is none.
+ */
+function panelPage(href: string): string | null {
+    const [, path, rest] =
+        /^(\/(?!\/)[A-Za-z0-9/_.-]*)((?:\?tab=[a-z]+)?(?:#[\w-]*)?)$/.exec(
+            href,
+        ) ?? [];
+
+    if (path === undefined || path.includes('..')) {
+        return null;
+    }
+
+    let page = path.replace(/\/$/, '');
+
+    if (PAGES.some((known) => known.test(page))) {
+        return page + rest;
+    }
+
+    while (page !== '') {
+        page = page.replace(/[/.][^/.]*$/, '');
+
+        if (PAGES.some((known) => known.test(page))) {
+            return page;
+        }
+    }
+
+    return null;
+}
+
 /**
  * Only the panel's own pages and the documentation are links. Any other address stays visible as
  * text: a log or a file the assistant read could talk it into linking somewhere harmful, with
@@ -27,8 +67,10 @@ const DOCS = 'https://commypanel.github.io/docs/';
 export function safeLink(
     href: string,
 ): { href: string; internal: boolean } | null {
-    if (/^\/(?!\/)[A-Za-z0-9/_.-]*(#[\w-]*)?$/.test(href)) {
-        return href.includes('..') ? null : { href, internal: true };
+    const page = panelPage(href);
+
+    if (page !== null) {
+        return { href: page, internal: true };
     }
 
     if (
@@ -45,7 +87,7 @@ export function safeLink(
 }
 
 const INLINE =
-    /(`+)([\s\S]+?)\1(?!`)|!?\[([^\]]*)\]\(\s*<?([^\s)>]*)>?(?:\s+"[^"]*")?\s*\)|\*\*([\s\S]+?)\*\*|(?<![\w*])\*(?![\s*])([^*\n]+?)\*(?![\w*])|(?<!\w)_(?!\s)([^_\n]+?)_(?!\w)|https?:\/\/[^\s<>()"'`]+|(?<![\w/.:~-])\/(?:apps|databases|domains|server|settings|users|roles)(?:\/[\w.-]+)*(?![\w/])/;
+    /(`+)([\s\S]+?)\1(?!`)|!?\[([^\]]*)\]\(\s*<?([^\s)>]*)>?(?:\s+"[^"]*")?\s*\)|\*\*([\s\S]+?)\*\*|(?<![\w*])\*(?![\s*])([^*\n]+?)\*(?![\w*])|(?<!\w)_(?!\s)([^_\n]+?)_(?!\w)|https?:\/\/[^\s<>()"'`]+|(?<![\w/.:~-])\/(?:apps|databases|domains|server|settings|users|roles)(?:\/[\w.-]+)*(?:\?tab=[a-z]+)?(?![\w/])/;
 
 /** A link cannot hold another one: a label that is an address itself stays text. */
 const withoutLinks = (parts: Inline[]): Inline[] =>

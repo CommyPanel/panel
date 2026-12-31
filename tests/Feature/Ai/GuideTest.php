@@ -1,6 +1,7 @@
 <?php
 
 use App\Ai\AiSettings;
+use App\Ai\Assistant;
 use App\Ai\Guide\Guide;
 use App\Ai\Guide\Targets;
 use App\Ai\Tools\ShowPlace;
@@ -185,4 +186,21 @@ describe('in a chat', function () {
         expect(($this->ask)($this->user, $this->input, ''))->not->toContain('"type":"error"')
             ->and(AiMessage::query()->where('role', 'assistant')->sole()->content)->toBe('Press Deploy.');
     });
+});
+
+it('links only pages that exist', function () {
+    $pages = json_decode((string) file_get_contents(resource_path('js/lib/pages.json')), true);
+    $routes = array_map(fn ($route) => '/'.preg_replace('/\{[^}]+\}/', '{}', $route->uri()), app('router')->getRoutes()->get('GET'));
+    $plain = fn (string $path) => (string) preg_replace(['/\{[^}]+\}/', '/\?.*/'], ['{}', ''], $path);
+
+    expect(array_values(array_diff(array_map($plain, $pages), $routes)))->toBe([])
+        // Everything the assistant can point to can be linked as well.
+        ->and(array_values(array_diff(array_unique(array_map(fn ($target) => $plain($target->path), array_values(Targets::all()))), array_map($plain, $pages))))->toBe([]);
+});
+
+it('knows every command of the panel and no other', function () {
+    preg_match_all('/^    ([a-z][a-z:-]*)\)$/m', (string) file_get_contents(base_path('installer/templates/commypanel-cli')), $found);
+    $told = array_map(fn (string $command) => explode(' ', $command)[0], array_keys(Assistant::COMMANDS));
+
+    expect($told)->toEqualCanonicalizing($found[1]);
 });

@@ -98,6 +98,43 @@ class Conversations
         return $last?->role === 'assistant' ? $last->ask() : null;
     }
 
+    /**
+     * What the person decided since their last question. "Once" is for the whole answer to it, and
+     * that can take several requests: the log first, then the code, then the log again.
+     */
+    public function consent(AiConversation $conversation): Consent
+    {
+        $consent = new Consent($conversation);
+        $decision = null;
+
+        foreach ($conversation->messages()->latest('id')->lazy(20) as $message) {
+            if ($message->role === 'assistant') {
+                $ask = $message->ask();
+
+                if ($ask !== null) {
+                    match ($decision) {
+                        Decision::Once => $consent->allow($ask),
+                        Decision::No => $consent->refuse($ask),
+                        default => null,
+                    };
+                }
+
+                continue;
+            }
+
+            $decision = $message->decision();
+
+            if ($decision === null) {
+                // The question itself. The button that explains a failure is a yes to that log.
+                $explained = array_column($message->looked_at ?? [], 'allowed')[0] ?? null;
+
+                return $explained === null ? $consent : $consent->allow($explained);
+            }
+        }
+
+        return $consent;
+    }
+
     /** @param array{kind: string, app_id: int, app: string, number: int|null} $ask */
     public function allowForChat(AiConversation $conversation, array $ask): void
     {

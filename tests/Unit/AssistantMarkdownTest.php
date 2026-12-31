@@ -38,6 +38,17 @@ it('only makes links to the panel and its documentation', function () {
         '/etc/passwd' => null,
         '/settings/../x' => null,
         'https://evil.example.com/apps' => null,
+        '[a](/apps/shop?tab=settings)' => '/apps/shop?tab=settings',
+        'see /apps/shop?tab=settings.' => '/apps/shop?tab=settings',
+        '[a](/apps/shop?tab=x&y=secret)' => null,
+        '[a](/apps/shop/deployments/5)' => '/apps/shop/deployments/5',
+        // Not a page: the one above it, and nothing that only downloads.
+        '[a](/apps/shop/env)' => '/apps/shop',
+        '[a](/apps/shop/deployments)' => '/apps/shop',
+        '[a](/apps/shop/env/download)' => '/apps/shop',
+        '[a](/domains.https)' => '/domains',
+        '[a](/databases/main/remote#x)' => '/databases/main',
+        '[a](/logout)' => null,
     ];
     $blocks = markdown(implode("\n\n", array_keys($links)));
 

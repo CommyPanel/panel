@@ -100,7 +100,7 @@ class ShowPlace extends PanelTool
             'note' => $this->cut(trim((string) preg_replace('/\s+/u', ' ', (string) $request->string('note'))), 300),
         ]);
 
-        return $added ? ['shown' => true] : ['shown' => false, 'problem' => 'That is enough for one answer. Describe the rest in words.'];
+        return $added ? ['shown' => true, 'page' => $found['url'], 'about_this' => 'The page is open now. This says nothing about how things are set there: look with another tool before you say so.'] : ['shown' => false, 'problem' => 'That is enough for one answer. Describe the rest in words.'];
     }
 
     /** @return array{url: string, label?: string}|array{problem: string} */

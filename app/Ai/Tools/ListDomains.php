@@ -37,7 +37,7 @@ class ListDomains extends PanelTool
 
     public function description(): string
     {
-        return 'Every domain with its app, what DNS says about it, its problems and its HTTPS certificate, with the public addresses its A and AAAA records must point to.';
+        return 'Whether automatic HTTPS is switched on, and every domain with its app, what DNS says about it, its problems and its HTTPS certificate, with the public addresses its A and AAAA records must point to.';
     }
 
     protected function read(Request $request): array

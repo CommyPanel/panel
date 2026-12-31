@@ -60,7 +60,7 @@ It never gets the values of variables, passwords, keys, tokens, users, the audit
 
 ### When it asks
 
-Before it reads a log, code or files in a volume, a question appears in the chat: **Allow once**, **Allow in this chat** or **No**. A yes counts for one app and one kind of data. Pressing **Explain this failure** is a yes to that one log. Every read is in the audit log as `ai.read`.
+Before it reads a log, code or files in a volume, a question appears in the chat: **Allow once**, **Allow in this chat** or **No**. A yes counts for one app and one kind of data. **Allow once** and **No** hold until your question is answered, also when the assistant has to ask for something else in between; your next question starts anew. Pressing **Explain this failure** is a yes to that one log. Every read is in the audit log as `ai.read`.
 
 What it reads is sent to the provider of the chosen model. Before that:
 

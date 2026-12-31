@@ -71,8 +71,8 @@ class AssistantController extends Controller
 
         $user = $request->user();
         $conversation = isset($data['conversation']) ? ($conversations->find($user, $data['conversation']) ?? abort(404)) : null;
-        $consent = new Consent($conversation);
         $decision = isset($data['decision']) ? Decision::from($data['decision']) : null;
+        $consent = $conversation !== null && $decision !== null ? $conversations->consent($conversation) : new Consent($conversation);
 
         if ($decision !== null) {
             // What is allowed is what was asked, as it was saved, and never what the browser says it was.

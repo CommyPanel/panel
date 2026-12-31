@@ -55,7 +55,11 @@ class AnswerQuestion
         try {
             $history = $conversation === null ? [] : $this->conversations->history($conversation);
             $conversation ??= $this->conversations->start($user, $question);
-            $asked = $conversation->messages()->create(['role' => 'user', 'content' => $question, 'looked_at' => $decision === null ? null : [['tool' => 'decision', 'about' => $decision->value]]]);
+            $asked = $conversation->messages()->create(['role' => 'user', 'content' => $question, 'looked_at' => match (true) {
+                $decision !== null => [['tool' => 'decision', 'about' => $decision->value]],
+                $consent->given() !== null => [['tool' => 'explain', 'about' => $consent->given()['app'], 'allowed' => $consent->given()]],
+                default => null,
+            }]);
 
             // Says at once that something is happening; a proxy must not wait for the first word.
             yield ['type' => 'start', 'conversation' => ['id' => $conversation->id, 'title' => $conversation->title]];
@@ -125,13 +129,13 @@ class AnswerQuestion
             }
 
             // Some models point and say nothing more: then the notes are the answer.
-            if ($text === '' && $problem === null && ($notes = array_filter(array_column(array_column($lookedAt, 'step'), 'note'))) !== []) {
+            if (trim($text) === '' && $problem === null && ($notes = array_filter(array_column(array_column($lookedAt, 'step'), 'note'))) !== []) {
                 $text = implode("\n\n", $notes);
 
                 yield ['type' => 'text', 'text' => $text];
             }
 
-            if ($text === '' && $problem === null && $consent->wanted() === null) {
+            if (trim($text) === '' && $problem === null && $consent->wanted() === null) {
                 $problem = __('The model gave no answer. Ask again, or choose another model.');
             }
         } catch (Throwable $e) {

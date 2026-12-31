@@ -285,6 +285,42 @@ describe('in a chat', function () {
         expect(($this->ask)(['question' => 'And now?', 'conversation' => $chat->id])->streamedContent())->toContain('"type":"ask"');
     });
 
+    it('keeps a yes until the question is answered', function () {
+        // The model reads the build log, wants the live log, and has to read the first one again.
+        $calls = [];
+        Http::swap(new Factory);
+        Http::fake(['api.anthropic.com/*' => function (HttpRequest $r) use (&$calls) {
+            $tool = array_shift($calls);
+
+            return Http::response($tool === null
+                ? ($this->sse)(['type' => 'text', 'text' => ''], ['type' => 'text_delta', 'text' => 'Done.'], 'end_turn')
+                : ($this->sse)(['type' => 'tool_use', 'id' => 't'.random_int(1, 1_000_000), 'name' => $tool, 'input' => (object) []], ['type' => 'input_json_delta', 'partial_json' => '{"app":"shop"}'], 'tool_use'), 200, ['Content-Type' => 'text/event-stream']);
+        }]);
+        $say = function (array $tools, array $data) use (&$calls): string {
+            $calls = $tools;
+
+            return ($this->ask)($data)->assertOk()->streamedContent();
+        };
+
+        foreach ([['question' => 'Why?'], ['question' => 'Why?', 'explain' => ['app' => 'shop', 'deployment' => 5]]] as $i => $start) {
+            $first = $say(['read_build_log', 'read_app_log'], $start);
+            $chat = AiConversation::query()->latest('id')->first()->id;
+
+            if ($i === 0) {
+                expect($first)->toContain('"kind":"build_log"');
+                $first = $say(['read_build_log', 'read_app_log'], ['decision' => 'once', 'conversation' => $chat]);
+            }
+
+            expect($first)->toContain('"kind":"app_log"')
+                ->and($say(['read_build_log', 'read_app_log'], ['decision' => 'once', 'conversation' => $chat]))->toContain('Done.')->not->toContain('"type":"ask"')
+                // A new question starts from nothing.
+                ->and($say(['read_build_log'], ['question' => 'And now?', 'conversation' => $chat]))->toContain('"type":"ask"')
+                ->and($say(['read_app_log'], ['decision' => 'no', 'conversation' => $chat]))->toContain('"kind":"app_log"')
+                // A no holds as long as a yes.
+                ->and($say(['read_build_log', 'read_app_log'], ['decision' => 'once', 'conversation' => $chat]))->toContain('Done.')->not->toContain('"type":"ask"');
+        }
+    });
+
     it('asks no more in a chat where it was allowed', function () {
         ($this->ask)(['question' => 'Why?'])->streamedContent();
         $chat = AiConversation::query()->sole();
