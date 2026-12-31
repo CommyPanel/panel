@@ -60,7 +60,7 @@ class Conversations
         $characters = 0;
 
         foreach ($conversation->messages()->latest('id')->limit(self::HISTORY_MESSAGES)->get() as $message) {
-            $characters += mb_strlen($message->content);
+            $characters += mb_strlen($this->said($message));
 
             if ($characters > self::HISTORY_CHARACTERS) {
                 break;
@@ -76,7 +76,32 @@ class Conversations
             array_shift($kept);
         }
 
-        return array_map(fn (AiMessage $m) => $m->role === 'user' ? new UserMessage($m->content) : new AssistantMessage($m->content), $kept);
+        return array_map(fn (AiMessage $m) => $m->role === 'user' ? new UserMessage($m->content) : new AssistantMessage($this->said($m)), $kept);
+    }
+
+    /** An answer can be nothing but the question whether it may read something. */
+    private function said(AiMessage $message): string
+    {
+        return $message->content === '' && $message->ask() !== null ? '(Asked to read a log.)' : $message->content;
+    }
+
+    /**
+     * What the person is being asked right now, or null when nothing is waiting: only the last
+     * message can ask, so typing something else leaves the question behind.
+     *
+     * @return array{kind: string, app_id: int, app: string, number: int|null}|null
+     */
+    public function waiting(AiConversation $conversation): ?array
+    {
+        $last = $conversation->messages()->latest('id')->first();
+
+        return $last?->role === 'assistant' ? $last->ask() : null;
+    }
+
+    /** @param array{kind: string, app_id: int, app: string, number: int|null} $ask */
+    public function allowForChat(AiConversation $conversation, array $ask): void
+    {
+        $conversation->update(['allowed' => [...($conversation->allowed ?? []), $ask]]);
     }
 
     public function deleteOlderThan(int $days): int

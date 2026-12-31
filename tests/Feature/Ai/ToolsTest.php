@@ -97,7 +97,7 @@ function allowedOnly(string ...$permissions): User
     return $user;
 }
 
-const EVERY_TOOL = ['list_apps', 'show_app', 'app_health', 'variable_names', 'list_domains', 'list_databases', 'server_state', 'list_backups'];
+const EVERY_TOOL = ['list_apps', 'show_app', 'app_health', 'variable_names', 'list_domains', 'list_databases', 'server_state', 'list_backups', 'read_build_log', 'read_app_log'];
 
 describe('what a person may not see', function () {
     it('is neither offered nor answered', function (string $permission, array $tools) {
@@ -110,7 +110,8 @@ describe('what a person may not see', function () {
         }
     })->with([
         'only the assistant' => [Permissions::AI_USE, []],
-        'apps' => [Permissions::APPS_VIEW, ['list_apps', 'show_app', 'app_health']],
+        'apps' => [Permissions::APPS_VIEW, ['list_apps', 'show_app', 'app_health', 'read_build_log']],
+        'logs' => [Permissions::APPS_LOGS, ['read_app_log']],
         'variables' => [Permissions::ENV_MANAGE, ['variable_names']],
         'domains' => [Permissions::DOMAINS_VIEW, ['list_domains']],
         'databases' => [Permissions::DATABASES_VIEW, ['list_databases']],

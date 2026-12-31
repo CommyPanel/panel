@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import AppController from '@/actions/App/Http/Controllers/AppController';
 import { CommitRef } from '@/components/apps/commit-ref';
+import { ExplainButton } from '@/components/assistant/explain-button';
 import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { DeploymentStages } from '@/components/apps/deployment-stages';
@@ -116,8 +117,21 @@ export default function Deployment({ app, deployment, safe }: Props) {
                 }
             />
 
-            {deployment.status === 'failed' && deployment.error && (
-                <Alert variant="error">{deployment.error}</Alert>
+            {deployment.status === 'failed' && (
+                <Alert variant="error">
+                    <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                        <span className="min-w-0 flex-1 basis-64 break-words">
+                            {deployment.error ?? t('This deployment failed.')}
+                        </span>
+                        <ExplainButton
+                            deployment={{
+                                app: app.slug,
+                                name: app.name,
+                                deployment: deployment.number,
+                            }}
+                        />
+                    </div>
+                </Alert>
             )}
             {deployment.status === 'rolled_back' && (
                 <RolledBackNotice slug={app.slug} deployment={deployment} />

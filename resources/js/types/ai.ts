@@ -41,7 +41,21 @@ export type GuideStep = {
     note: string;
 };
 
-export type AiLook = { tool: string; about: string; step?: GuideStep };
+export type AiLook = {
+    tool: string;
+    about: string;
+    step?: GuideStep;
+    ask?: AiAsk;
+};
+
+/** Something the assistant may only read after a yes. */
+export type AiAsk = {
+    kind: 'build_log' | 'app_log';
+    app: string;
+    number: number | null;
+};
+
+export type AiDecision = 'once' | 'chat' | 'no';
 
 export type AiChatMessage = {
     id: number | string;

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $conversation_id
  * @property 'user'|'assistant' $role
  * @property string $content
- * @property list<array{tool: string, about: string, step?: array{target: string, url: string, label: string, note: string}}>|null $looked_at
+ * @property list<array{tool: string, about: string, step?: array{target: string, url: string, label: string, note: string}, ask?: array{kind: string, app_id: int, app: string, number: int|null}}>|null $looked_at
  * @property string|null $model
  * @property bool $cut_short
  */
@@ -28,6 +28,16 @@ class AiMessage extends Model
     protected function casts(): array
     {
         return ['content' => 'encrypted', 'looked_at' => 'encrypted:array', 'cut_short' => 'boolean'];
+    }
+
+    /**
+     * What the assistant asked to read at the end of this message.
+     *
+     * @return array{kind: string, app_id: int, app: string, number: int|null}|null
+     */
+    public function ask(): ?array
+    {
+        return array_column($this->looked_at ?? [], 'ask')[0] ?? null;
     }
 
     /** @return BelongsTo<AiConversation, $this> */

@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property int $user_id
  * @property string $title
+ * @property list<array{kind: string, app_id: int, app: string, number: int|null}>|null $allowed
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -28,7 +29,7 @@ class AiConversation extends Model
 
     protected function casts(): array
     {
-        return ['title' => 'encrypted', 'user_id' => 'integer'];
+        return ['title' => 'encrypted', 'user_id' => 'integer', 'allowed' => 'array'];
     }
 
     /** @return HasMany<AiMessage, $this> */

@@ -15,6 +15,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import AssistantController from '@/actions/App/Http/Controllers/AssistantController';
+import { Consent, Decided } from '@/components/assistant/consent';
 import { GuideHost } from '@/components/assistant/guide-host';
 import { Markdown } from '@/components/assistant/markdown';
 import { ModelPicker } from '@/components/assistant/model-picker';
@@ -24,6 +25,7 @@ import { Alert } from '@/components/ui/alert';
 import { useAssistantOpen } from '@/hooks/use-assistant-open';
 import { useT } from '@/hooks/use-t';
 import { askAssistant } from '@/lib/ask-assistant';
+import { explainTaken, explainWanted, useExplain } from '@/lib/explain';
 import { timeAgo } from '@/lib/format';
 import { addStep, startGuide } from '@/lib/guide';
 import { jsonHeaders } from '@/lib/post-json';
@@ -31,6 +33,7 @@ import { cn } from '@/lib/utils';
 import type {
     AiChatMessage,
     AiConversationRow,
+    AiDecision,
     AiLook,
     AiModelChoice,
     GuideStep,
@@ -106,6 +109,12 @@ function LookText({ look: { tool, about } }: { look: AiLook }) {
             return t('Looked at the server');
         case 'list_backups':
             return t('Looked at the backups');
+        case 'read_build_log':
+            return t('Read the log of the deployment :deployment', {
+                deployment: about,
+            });
+        case 'read_app_log':
+            return t('Read the log of :app', { app: about });
         default:
             return tool;
     }
@@ -200,7 +209,10 @@ function Places({ id, steps }: { id: string; steps: GuideStep[] }) {
     );
 }
 
-const lookups = (m: AiChatMessage) => m.looked_at.filter((l) => !l.step);
+const lookups = (m: AiChatMessage) =>
+    m.looked_at.filter((l) => !l.step && !l.ask);
+const decided = (m: AiChatMessage) =>
+    m.looked_at.find((l) => l.tool === 'decision')?.about;
 const places = (m: AiChatMessage) =>
     m.looked_at.flatMap((l) => (l.step ? [l.step] : []));
 
@@ -260,7 +272,11 @@ function Chat({ onClose }: { onClose: () => void }) {
 
                 const last = recall('session', CONVERSATION_KEY);
 
-                if (last && data.conversations.some((c) => c.id === last)) {
+                if (
+                    last &&
+                    !explainWanted() &&
+                    data.conversations.some((c) => c.id === last)
+                ) {
                     return openConversation(last);
                 }
             })
@@ -319,9 +335,20 @@ function Chat({ onClose }: { onClose: () => void }) {
         await load().catch(() => {});
     };
 
-    const ask = async (text: string) => {
+    const ask = async (
+        text: string,
+        more: {
+            decision?: AiDecision;
+            explain?: { app: string; deployment: number };
+            /** Not in the chat that is open. */
+            fresh?: boolean;
+        } = {},
+    ) => {
         const asked = text.trim();
-        if (asked === '' || busy || model === '') return;
+        const { decision } = more;
+        const chat = more.fresh ? null : conversation;
+        if ((asked === '' && !decision) || model === '') return;
+        if (busy && !more.fresh) return;
 
         const controller = new AbortController();
         const answerId = `answer-${Date.now()}`;
@@ -341,21 +368,30 @@ function Chat({ onClose }: { onClose: () => void }) {
                     (m) => m.id !== answerId && m.id !== `q-${answerId}`,
                 ),
             );
-            setQuestion((now) => (now === '' ? asked : now));
+            if (!more.explain) {
+                setQuestion((now) => (now === '' ? asked : now));
+            }
         };
 
+        running.current?.abort();
         running.current = controller;
         following.current = true;
         setBusy(true);
         setProblem(null);
-        setQuestion('');
+        if (!decision && !more.explain) setQuestion('');
+        if (more.fresh) {
+            setConversation(null);
+            setView('chat');
+        }
         setMessages((all) => [
-            ...all,
+            ...(more.fresh ? [] : all),
             {
                 id: `q-${answerId}`,
                 role: 'user',
                 content: asked,
-                looked_at: [],
+                looked_at: decision
+                    ? [{ tool: 'decision', about: decision }]
+                    : [],
                 cut_short: false,
             },
             {
@@ -370,9 +406,10 @@ function Chat({ onClose }: { onClose: () => void }) {
         try {
             await askAssistant(
                 {
-                    question: asked,
+                    ...(decision ? { decision } : { question: asked }),
+                    ...(more.explain ? { explain: more.explain } : {}),
                     model,
-                    conversation,
+                    conversation: chat,
                     page: window.location.pathname,
                 },
                 controller.signal,
@@ -413,12 +450,24 @@ function Chat({ onClose }: { onClose: () => void }) {
                             ],
                         }));
                         addStep(answerId, event.step);
+                    } else if (event.type === 'ask') {
+                        change((m) => ({
+                            ...m,
+                            looked_at: [
+                                ...m.looked_at,
+                                {
+                                    tool: 'ask',
+                                    about: event.ask.app,
+                                    ask: event.ask,
+                                },
+                            ],
+                        }));
                     } else if (event.type === 'error') {
                         setProblem(event.message);
 
                         if (!event.kept) {
                             undo();
-                            if (conversation === null) setConversation(null);
+                            if (chat === null) setConversation(null);
                         }
                     } else {
                         change((m) => ({ ...m, cut_short: event.cut_short }));
@@ -438,7 +487,7 @@ function Chat({ onClose }: { onClose: () => void }) {
                     change((m) => ({ ...m, cut_short: true }));
                 } else {
                     undo();
-                    if (conversation === null) setConversation(null);
+                    if (chat === null) setConversation(null);
                 }
             }
         } finally {
@@ -460,7 +509,9 @@ function Chat({ onClose }: { onClose: () => void }) {
         if (last?.role === 'assistant' && last.content === '') {
             const asked = messages[messages.length - 2];
             setMessages(messages.slice(0, -2));
-            if (asked && question === '') setQuestion(asked.content);
+            if (asked && !decided(asked) && question === '') {
+                setQuestion(asked.content);
+            }
             // Its first question had no answer, so the server does not keep the conversation.
             if (messages.length === 2) setConversation(null);
         } else {
@@ -472,6 +523,28 @@ function Chat({ onClose }: { onClose: () => void }) {
         }
         input.current?.focus();
     };
+
+    // The button on a failed deployment: a chat of its own, as soon as there is a model to ask.
+    const explaining = useExplain();
+    useEffect(() => {
+        if (!explaining || model === '') return;
+        explainTaken();
+        void ask(
+            t('Why did deployment #:number of :app fail, and what can I do?', {
+                number: explaining.deployment,
+                app: explaining.name,
+            }),
+            {
+                fresh: true,
+                explain: {
+                    app: explaining.app,
+                    deployment: explaining.deployment,
+                },
+            },
+        );
+        // Only when one is wanted: `ask` is a new function with every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [explaining, model]);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -556,7 +629,7 @@ function Chat({ onClose }: { onClose: () => void }) {
                         <div className="space-y-4">
                             <p className="text-sm text-base-content/70">
                                 {t(
-                                    'Ask how something works, what is going on here, or where to find something: it can take you there. It sees what you may see, except logs, files and secrets, and cannot change anything.',
+                                    'Ask how something works, what is going on here, or where to find something: it can take you there. It sees what you may see, except files and secrets, asks before it reads a log, and cannot change anything.',
                                 )}
                             </p>
                             <ul className="space-y-2">
@@ -576,7 +649,9 @@ function Chat({ onClose }: { onClose: () => void }) {
                         </div>
                     )}
                     {messages.map((m) =>
-                        m.role === 'user' ? (
+                        decided(m) ? (
+                            <Decided key={m.id} decision={decided(m) ?? ''} />
+                        ) : m.role === 'user' ? (
                             <div key={m.id} className="flex justify-end">
                                 <p className="max-w-[85%] rounded-box bg-primary/10 px-3 py-2 text-sm leading-6 break-words whitespace-pre-wrap">
                                     <span className="sr-only">
@@ -609,6 +684,27 @@ function Chat({ onClose }: { onClose: () => void }) {
                                         steps={places(m)}
                                     />
                                 )}
+                                {m === last &&
+                                    m.looked_at.map(
+                                        (l, i) =>
+                                            l.ask && (
+                                                <Consent
+                                                    key={i}
+                                                    ask={l.ask}
+                                                    provider={
+                                                        chosen?.provider ?? ''
+                                                    }
+                                                    disabled={
+                                                        busy || model === ''
+                                                    }
+                                                    onDecide={(decision) =>
+                                                        void ask('', {
+                                                            decision,
+                                                        })
+                                                    }
+                                                />
+                                            ),
+                                    )}
                                 {busy && m === last && m.content === '' && (
                                     <span
                                         className="loading loading-sm loading-dots text-base-content/60"
@@ -631,7 +727,9 @@ function Chat({ onClose }: { onClose: () => void }) {
                     {busy
                         ? t('The assistant is writing.')
                         : last?.role === 'assistant'
-                          ? t('The answer is ready.')
+                          ? last.looked_at.some((l) => l.ask)
+                              ? t('The assistant asks for permission')
+                              : t('The answer is ready.')
                           : ''}
                 </p>
 

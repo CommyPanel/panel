@@ -657,6 +657,11 @@ export default function Assistant({
                             </li>
                             <li>
                                 {t(
+                                    'A log is read only after the person says yes, once or for one chat. Passwords and keys that are recognised are hidden first, but a log can hold other private data. Each time is in the audit log.',
+                                )}
+                            </li>
+                            <li>
+                                {t(
                                     'The provider bills you for what is used. Set a spending limit there too: the limits here count tokens, not money.',
                                 )}
                             </li>

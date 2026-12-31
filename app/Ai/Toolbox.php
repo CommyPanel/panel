@@ -9,6 +9,8 @@ use App\Ai\Tools\ListBackups;
 use App\Ai\Tools\ListDatabases;
 use App\Ai\Tools\ListDomains;
 use App\Ai\Tools\PanelTool;
+use App\Ai\Tools\ReadAppLog;
+use App\Ai\Tools\ReadBuildLog;
 use App\Ai\Tools\SearchDocs;
 use App\Ai\Tools\ServerState;
 use App\Ai\Tools\ShowApp;
@@ -25,10 +27,14 @@ class Toolbox
     public const PANEL = [
         ListApps::class, ShowApp::class, AppHealth::class, VariableNames::class,
         ListDomains::class, ListDatabases::class, ServerState::class, ListBackups::class,
+        ReadBuildLog::class, ReadAppLog::class,
     ];
 
-    /** @param Guide $guide takes the places the assistant points to */
-    public function __construct(private readonly Guide $guide = new Guide) {}
+    /**
+     * @param  Guide  $guide  takes the places the assistant points to
+     * @param  Consent  $consent  knows what it may read
+     */
+    public function __construct(private readonly Guide $guide = new Guide, private readonly Consent $consent = new Consent) {}
 
     /** @return list<Tool> */
     public function for(User $user): array
@@ -37,7 +43,7 @@ class Toolbox
 
         foreach (self::PANEL as $tool) {
             if ($user->can($tool::permission())) {
-                $tools[] = app()->make($tool, ['user' => $user]);
+                $tools[] = app()->make($tool, ['user' => $user, 'consent' => $this->consent]);
             }
         }
 

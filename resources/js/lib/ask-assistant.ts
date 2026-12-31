@@ -1,18 +1,23 @@
 import AssistantController from '@/actions/App/Http/Controllers/AssistantController';
 import { t } from '@/lib/i18n';
 import { jsonHeaders } from '@/lib/post-json';
-import type { AiLook, GuideStep } from '@/types';
+import type { AiAsk, AiDecision, AiLook, GuideStep } from '@/types';
 
 export type AnswerEvent =
     | { type: 'start'; conversation: { id: string; title: string } }
     | { type: 'text'; text: string }
     | ({ type: 'look' } & AiLook)
     | { type: 'show'; step: GuideStep }
+    | { type: 'ask'; ask: AiAsk }
     | { type: 'error'; message: string; kept: boolean }
     | { type: 'end'; cut_short: boolean };
 
 type Question = {
-    question: string;
+    question?: string;
+    /** What was decided about the last thing it asked to read. */
+    decision?: AiDecision;
+    /** A deployment whose log may be read for this answer. */
+    explain?: { app: string; deployment: number };
     model: string;
     conversation: string | null;
     page: string;

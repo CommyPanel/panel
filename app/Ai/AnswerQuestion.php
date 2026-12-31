@@ -37,9 +37,11 @@ class AnswerQuestion
 
     /**
      * @param  AnswerSlots  $slots  holding the place taken for this answer
+     * @param  Consent  $consent  what it may read
+     * @param  Decision|null  $decision  the question is the panel's, because this was decided
      * @return Generator<int, array<string, mixed>>
      */
-    public function __invoke(AnswerSlots $slots, User $user, ?AiConversation $conversation, string $question, AiProvider $provider, string $model, ?string $page = null): Generator
+    public function __invoke(AnswerSlots $slots, User $user, ?AiConversation $conversation, string $question, AiProvider $provider, string $model, ?string $page = null, Consent $consent = new Consent, ?Decision $decision = null): Generator
     {
         $text = '';
         $lookedAt = [];
@@ -53,14 +55,14 @@ class AnswerQuestion
         try {
             $history = $conversation === null ? [] : $this->conversations->history($conversation);
             $conversation ??= $this->conversations->start($user, $question);
-            $asked = $conversation->messages()->create(['role' => 'user', 'content' => $question]);
+            $asked = $conversation->messages()->create(['role' => 'user', 'content' => $question, 'looked_at' => $decision === null ? null : [['tool' => 'decision', 'about' => $decision->value]]]);
 
             // Says at once that something is happening; a proxy must not wait for the first word.
             yield ['type' => 'start', 'conversation' => ['id' => $conversation->id, 'title' => $conversation->title]];
 
             $until = microtime(true) + self::SECONDS;
             $guide = new Guide;
-            $assistant = new Assistant($user, $history, $provider->kind, $page, new Toolbox($guide));
+            $assistant = new Assistant($user, $history, $provider->kind, $page, new Toolbox($guide, $consent));
             $sent += mb_strlen($assistant->instructions()) + array_sum(array_map(fn ($m) => mb_strlen((string) $m->content), $history));
             $newParagraph = false;
 
@@ -72,8 +74,8 @@ class AnswerQuestion
                     $text .= $delta;
 
                     yield ['type' => 'text', 'text' => $delta];
-                } elseif ($event instanceof ToolCall && $event->toolCall->name === 'show') {
-                    // Told once it is known where to, below: it can be refused.
+                } elseif ($event instanceof ToolCall && in_array($event->toolCall->name, ['show', 'read_build_log', 'read_app_log'], true)) {
+                    // Told once it is done, below: it can be refused.
                     $newParagraph = true;
                 } elseif ($event instanceof ToolCall) {
                     $look = ['tool' => $event->toolCall->name, 'about' => $this->about($event->toolCall->arguments)];
@@ -94,6 +96,22 @@ class AnswerQuestion
                     yield ['type' => 'show', 'step' => $step];
                 }
 
+                foreach ($consent->takeReads() as $look) {
+                    $lookedAt[] = $look;
+
+                    yield ['type' => 'look', ...$look];
+                }
+
+                if ($consent->wanted() !== null) {
+                    // It goes on when the person has decided, with a request of its own.
+                    $lookedAt[] = ['tool' => 'ask', 'about' => $consent->wanted()['app'], 'ask' => $consent->wanted()];
+                    $finished = true;
+
+                    yield ['type' => 'ask', 'ask' => $consent->wanted()];
+
+                    break;
+                }
+
                 if (connection_aborted() === 1 || $slots->lost()) {
                     break;
                 }
@@ -112,7 +130,7 @@ class AnswerQuestion
                 yield ['type' => 'text', 'text' => $text];
             }
 
-            if ($text === '' && $problem === null) {
+            if ($text === '' && $problem === null && $consent->wanted() === null) {
                 $problem = __('The model gave no answer. Ask again, or choose another model.');
             }
         } catch (Throwable $e) {
@@ -120,7 +138,7 @@ class AnswerQuestion
         } finally {
             $answer = null;
 
-            if (trim($text) !== '') {
+            if (trim($text) !== '' || ($finished && $consent->wanted() !== null)) {
                 $answer = $conversation?->messages()->create([
                     'role' => 'assistant',
                     'content' => $text,

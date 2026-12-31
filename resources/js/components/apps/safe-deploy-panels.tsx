@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import DeploymentController from '@/actions/App/Http/Controllers/DeploymentController';
 import RolloutController from '@/actions/App/Http/Controllers/RolloutController';
+import { ExplainButton } from '@/components/assistant/explain-button';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -259,12 +260,21 @@ export function RolledBackNotice({
                         </p>
                     </div>
                 </div>
-                {deployment.can_retry && (
-                    <Button size="sm" onClick={() => setAsking(true)}>
-                        <Play className="size-4" aria-hidden />
-                        {t('Go live again')}
-                    </Button>
-                )}
+                <div className="flex flex-wrap gap-2">
+                    <ExplainButton
+                        deployment={{
+                            app: slug,
+                            name: slug,
+                            deployment: deployment.number,
+                        }}
+                    />
+                    {deployment.can_retry && (
+                        <Button size="sm" onClick={() => setAsking(true)}>
+                            <Play className="size-4" aria-hidden />
+                            {t('Go live again')}
+                        </Button>
+                    )}
+                </div>
             </div>
             <RetryModal
                 open={asking}
