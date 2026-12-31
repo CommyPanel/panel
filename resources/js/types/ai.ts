@@ -31,3 +31,20 @@ export type AiSettings = {
     person_tokens: number | null;
     keep_days: number;
 };
+
+export type AiLook = { tool: string; about: string };
+
+export type AiChatMessage = {
+    id: number | string;
+    role: 'user' | 'assistant';
+    content: string;
+    looked_at: AiLook[];
+    /** It ended before the answer was finished. */
+    cut_short: boolean;
+};
+
+export type AiConversationRow = {
+    id: string;
+    title: string;
+    updated_at: string | null;
+};

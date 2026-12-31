@@ -5,7 +5,8 @@ use Pdo\Mysql;
 
 $dataPath = env('COMMYPANEL_DATA_PATH', storage_path('app/commypanel'));
 
-// Three separate SQLite files so queue workers and cache/session writes never lock app data.
+// Separate SQLite files so queue workers and cache/session writes never lock app data. The assistant's
+// conversations have their own too: they are not part of the panel's backups.
 $sqlite = fn (string $file, string $env): array => [
     'driver' => 'sqlite',
     'url' => null,
@@ -52,6 +53,8 @@ return [
         'queue' => $sqlite('queue.sqlite', 'DB_QUEUE_DATABASE'),
 
         'cache' => $sqlite('cache.sqlite', 'DB_CACHE_DATABASE'),
+
+        'ai' => $sqlite('ai.sqlite', 'DB_AI_DATABASE'),
 
         'mysql' => [
             'driver' => 'mysql',

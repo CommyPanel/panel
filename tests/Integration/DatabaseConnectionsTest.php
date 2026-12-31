@@ -6,10 +6,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
-it('migrates three separate sqlite files in wal mode', function () {
+it('migrates separate sqlite files in wal mode', function () {
     $dir = storage_path('framework/testing/db-'.uniqid());
 
-    foreach (['main', 'queue', 'cache'] as $name) {
+    foreach (['main', 'queue', 'cache', 'ai'] as $name) {
         config(["database.connections.{$name}.database" => "{$dir}/{$name}.sqlite"]);
         DB::purge($name);
     }
@@ -22,14 +22,16 @@ it('migrates three separate sqlite files in wal mode', function () {
             ->and(Schema::connection('queue')->hasTable('jobs'))->toBeTrue()
             ->and(Schema::connection('queue')->hasTable('failed_jobs'))->toBeTrue()
             ->and(Schema::connection('cache')->hasTable('cache'))->toBeTrue()
-            ->and(Schema::connection('cache')->hasTable('sessions'))->toBeTrue();
+            ->and(Schema::connection('cache')->hasTable('sessions'))->toBeTrue()
+            ->and(Schema::connection('ai')->hasTable('conversations'))->toBeTrue()
+            ->and(Schema::connection('main')->hasTable('conversations'))->toBeFalse();
 
-        foreach (['main', 'queue', 'cache'] as $name) {
+        foreach (['main', 'queue', 'cache', 'ai'] as $name) {
             expect(DB::connection($name)->selectOne('PRAGMA journal_mode')->journal_mode)->toBe('wal');
             expect(decoct(fileperms("{$dir}/{$name}.sqlite") & 0777))->toBe('600');
         }
     } finally {
-        foreach (['main', 'queue', 'cache'] as $name) {
+        foreach (['main', 'queue', 'cache', 'ai'] as $name) {
             DB::purge($name);
         }
         File::deleteDirectory($dir);

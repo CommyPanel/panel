@@ -26,6 +26,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { AssistantButton } from '@/components/assistant/assistant-button';
 import { Brand } from '@/components/brand';
 import { LanguageMenu } from '@/components/language-menu';
 import { ThemeMenu } from '@/components/theme-menu';
@@ -33,6 +34,7 @@ import { UpdateBadge } from '@/components/update-badge';
 import { Toaster } from '@/components/ui/toaster';
 import { Dropdown, DropdownItem } from '@/components/ui/dropdown';
 import { HostBanner } from '@/components/host-banner';
+import { useAssistantOpen } from '@/hooks/use-assistant-open';
 import { useT } from '@/hooks/use-t';
 import { fortify } from '@/lib/fortify';
 import { notify } from '@/lib/toast';
@@ -300,6 +302,7 @@ export default function AppLayout({ title, children }: Props) {
     const { t } = useT();
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(readCollapsed);
+    const [assistantOpen] = useAssistantOpen();
 
     // The server's one-off messages ("saved", "removed", ...) arrive as flash
     // data on the next page. Every response carries a new object, so the same
@@ -383,6 +386,8 @@ export default function AppLayout({ title, children }: Props) {
                     className={cn(
                         'min-w-0 transition-[padding]',
                         collapsed ? 'lg:pl-20' : 'lg:pl-64',
+                        // Room for the assistant; on smaller screens it lies over the page.
+                        assistantOpen && 'xl:pr-104',
                     )}
                 >
                     <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-base-300 bg-base-100 px-4 sm:px-6">
@@ -413,6 +418,7 @@ export default function AppLayout({ title, children }: Props) {
 
                         <div className="ml-auto flex items-center gap-1">
                             <UpdateBadge />
+                            <AssistantButton />
                             <LanguageMenu />
                             <ThemeMenu />
                             <Dropdown

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Ai\Conversations;
 use App\Backups\BackupFailed;
 use App\Backups\PanelBackups;
 use Illuminate\Console\Command;
@@ -14,7 +15,7 @@ class RestoreCommand extends Command
 
     protected $description = "Replace the panel's database with a backup (run it through `commypanel restore`, which stops the services first)";
 
-    public function handle(PanelBackups $backups): int
+    public function handle(PanelBackups $backups, Conversations $conversations): int
     {
         if (! $this->option('force')) {
             $this->components->error('Restoring overwrites the panel database and needs the panel\'s services stopped. Use: sudo commypanel restore FILE');
@@ -65,6 +66,9 @@ class RestoreCommand extends Command
 
             return self::FAILURE;
         }
+
+        // Conversations name their owner by number, and in another database that can be someone else.
+        $conversations->deleteAll();
 
         // Cached roles belong to the database that was replaced.
         app(PermissionRegistrar::class)->forgetCachedPermissions();

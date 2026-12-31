@@ -1,0 +1,658 @@
+import { usePage } from '@inertiajs/react';
+import {
+    ArrowUp,
+    BookOpen,
+    History,
+    Sparkles,
+    Square,
+    SquarePen,
+    Trash2,
+    X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
+import AssistantController from '@/actions/App/Http/Controllers/AssistantController';
+import { Markdown } from '@/components/assistant/markdown';
+import { Alert } from '@/components/ui/alert';
+import { useAssistantOpen } from '@/hooks/use-assistant-open';
+import { useT } from '@/hooks/use-t';
+import { askAssistant } from '@/lib/ask-assistant';
+import { timeAgo } from '@/lib/format';
+import { jsonHeaders } from '@/lib/post-json';
+import { cn } from '@/lib/utils';
+import type {
+    AiChatMessage,
+    AiConversationRow,
+    AiLook,
+    AiModelChoice,
+} from '@/types';
+
+const MODEL_KEY = 'commypanel-assistant-model';
+const CONVERSATION_KEY = 'commypanel-assistant-conversation';
+
+function remember(storage: 'local' | 'session', key: string, value: string) {
+    try {
+        (storage === 'local' ? localStorage : sessionStorage).setItem(
+            key,
+            value,
+        );
+    } catch {
+        // Only a convenience.
+    }
+}
+
+function recall(storage: 'local' | 'session', key: string): string {
+    try {
+        return (
+            (storage === 'local' ? localStorage : sessionStorage).getItem(
+                key,
+            ) ?? ''
+        );
+    } catch {
+        return '';
+    }
+}
+
+async function getJson<T>(url: string): Promise<T> {
+    const response = await fetch(url, {
+        credentials: 'same-origin',
+        headers: jsonHeaders(),
+    });
+
+    if (!response.ok) throw new Error(String(response.status));
+
+    return (await response.json()) as T;
+}
+
+type Overview = {
+    models: AiModelChoice[];
+    default_model: string | null;
+    conversations: AiConversationRow[];
+};
+
+function LookedAt({ looks }: { looks: AiLook[] }) {
+    const { t } = useT();
+
+    return (
+        <ul className="space-y-1">
+            {looks.map((look, i) => (
+                <li
+                    key={i}
+                    className="flex items-start gap-2 text-xs text-base-content/60"
+                >
+                    <BookOpen
+                        className="mt-0.5 size-3.5 shrink-0"
+                        aria-hidden
+                    />
+                    <span className="min-w-0 break-words">
+                        {look.tool === 'search_docs'
+                            ? t('Searched the documentation for “:query”', {
+                                  query: look.about,
+                              })
+                            : look.tool}
+                    </span>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+function Chat({ onClose }: { onClose: () => void }) {
+    const { t } = useT();
+    const [overview, setOverview] = useState<Overview | null>(null);
+    const [model, setModel] = useState('');
+    const [conversation, setConversation] = useState<string | null>(null);
+    const [messages, setMessages] = useState<AiChatMessage[]>([]);
+    const [question, setQuestion] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [problem, setProblem] = useState<string | null>(null);
+    const [listOpen, setListOpen] = useState(false);
+    const running = useRef<AbortController | null>(null);
+    const scroller = useRef<HTMLDivElement>(null);
+    const input = useRef<HTMLTextAreaElement>(null);
+    // Follows the answer down, until the person scrolls up to read.
+    const following = useRef(true);
+
+    const load = () =>
+        getJson<Overview>(AssistantController.index().url).then((data) => {
+            setOverview(data);
+            // The chosen one may have been taken off the list in the meantime.
+            setModel((now) =>
+                now === '' || data.models.some((m) => m.value === now)
+                    ? now
+                    : (data.default_model ?? ''),
+            );
+
+            return data;
+        });
+
+    const openConversation = (id: string) => {
+        running.current?.abort();
+        setListOpen(false);
+        setProblem(null);
+
+        return getJson<{ id: string; messages: AiChatMessage[] }>(
+            AssistantController.show(id).url,
+        ).then((data) => {
+            following.current = true;
+            setConversation(data.id);
+            setMessages(data.messages);
+            remember('session', CONVERSATION_KEY, data.id);
+        });
+    };
+
+    useEffect(() => {
+        load()
+            .then((data) => {
+                const saved = recall('local', MODEL_KEY);
+                setModel(
+                    data.models.some((m) => m.value === saved)
+                        ? saved
+                        : (data.default_model ?? ''),
+                );
+
+                const last = recall('session', CONVERSATION_KEY);
+
+                if (last && data.conversations.some((c) => c.id === last)) {
+                    return openConversation(last);
+                }
+            })
+            .catch(() => setProblem(t('The assistant could not be loaded.')));
+        input.current?.focus();
+
+        return () => running.current?.abort();
+        // Once, when the chat is opened for the first time.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        const box = scroller.current;
+        if (box && following.current) box.scrollTop = box.scrollHeight;
+    }, [messages, problem]);
+
+    const startNew = () => {
+        running.current?.abort();
+        setConversation(null);
+        setMessages([]);
+        setProblem(null);
+        setListOpen(false);
+        remember('session', CONVERSATION_KEY, '');
+        input.current?.focus();
+    };
+
+    const remove = async (id: string) => {
+        const response = await fetch(AssistantController.destroy(id).url, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: jsonHeaders(),
+        });
+
+        if (!response.ok) {
+            setProblem(
+                t('Request failed (:status)', { status: response.status }),
+            );
+            return;
+        }
+
+        if (id === conversation) {
+            running.current?.abort();
+            setConversation(null);
+            setMessages([]);
+            remember('session', CONVERSATION_KEY, '');
+        }
+
+        await load().catch(() => {});
+    };
+
+    const ask = async (text: string) => {
+        const asked = text.trim();
+        if (asked === '' || busy || model === '') return;
+
+        const controller = new AbortController();
+        const answerId = `answer-${Date.now()}`;
+        let wrote = false;
+
+        // Pieces that arrive after another conversation was opened belong to nobody any more.
+        const change = (edit: (answer: AiChatMessage) => AiChatMessage) => {
+            if (controller.signal.aborted) return;
+            setMessages((all) =>
+                all.map((m) => (m.id === answerId ? edit(m) : m)),
+            );
+        };
+        // A question without an answer goes back into the box.
+        const undo = () => {
+            setMessages((all) =>
+                all.filter(
+                    (m) => m.id !== answerId && m.id !== `q-${answerId}`,
+                ),
+            );
+            setQuestion((now) => (now === '' ? asked : now));
+        };
+
+        running.current = controller;
+        following.current = true;
+        setBusy(true);
+        setProblem(null);
+        setQuestion('');
+        setMessages((all) => [
+            ...all,
+            {
+                id: `q-${answerId}`,
+                role: 'user',
+                content: asked,
+                looked_at: [],
+                cut_short: false,
+            },
+            {
+                id: answerId,
+                role: 'assistant',
+                content: '',
+                looked_at: [],
+                cut_short: false,
+            },
+        ]);
+
+        try {
+            await askAssistant(
+                {
+                    question: asked,
+                    model,
+                    conversation,
+                    page: window.location.pathname,
+                },
+                controller.signal,
+                (event) => {
+                    if (controller.signal.aborted) return;
+
+                    if (event.type === 'start') {
+                        setConversation(event.conversation.id);
+                        remember(
+                            'session',
+                            CONVERSATION_KEY,
+                            event.conversation.id,
+                        );
+                    } else if (event.type === 'text') {
+                        wrote = true;
+                        change((m) => ({
+                            ...m,
+                            content: m.content + event.text,
+                        }));
+                    } else if (event.type === 'look') {
+                        change((m) => ({
+                            ...m,
+                            looked_at: [
+                                ...m.looked_at,
+                                { tool: event.tool, about: event.about },
+                            ],
+                        }));
+                    } else if (event.type === 'error') {
+                        setProblem(event.message);
+
+                        if (!event.kept) {
+                            undo();
+                            if (conversation === null) setConversation(null);
+                        }
+                    } else {
+                        change((m) => ({ ...m, cut_short: event.cut_short }));
+                    }
+                },
+            );
+        } catch (error) {
+            // Stopped by hand: `stop` has dealt with what is shown.
+            if (!controller.signal.aborted) {
+                setProblem(
+                    error instanceof Error && error.name === 'Error'
+                        ? error.message
+                        : t('The connection was lost before the answer ended.'),
+                );
+
+                if (wrote) {
+                    change((m) => ({ ...m, cut_short: true }));
+                } else {
+                    undo();
+                    if (conversation === null) setConversation(null);
+                }
+            }
+        } finally {
+            if (running.current === controller) {
+                running.current = null;
+                setBusy(false);
+            }
+
+            void load().catch(() => {});
+        }
+    };
+
+    const stop = () => {
+        const last = messages[messages.length - 1];
+        running.current?.abort();
+        running.current = null;
+        setBusy(false);
+
+        if (last?.role === 'assistant' && last.content === '') {
+            const asked = messages[messages.length - 2];
+            setMessages(messages.slice(0, -2));
+            if (asked && question === '') setQuestion(asked.content);
+            // Its first question had no answer, so the server does not keep the conversation.
+            if (messages.length === 2) setConversation(null);
+        } else {
+            setMessages(
+                messages.map((m) =>
+                    m === last ? { ...m, cut_short: true } : m,
+                ),
+            );
+        }
+        input.current?.focus();
+    };
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        void ask(question);
+    };
+
+    const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (
+            event.key === 'Enter' &&
+            !event.shiftKey &&
+            !event.nativeEvent.isComposing
+        ) {
+            event.preventDefault();
+            void ask(question);
+        }
+    };
+
+    const provider = overview?.models.find((m) => m.value === model)?.provider;
+    const last = messages[messages.length - 1];
+    const suggestions = [
+        t('How do I connect a domain to an app?'),
+        t('How do I go back to the previous version of an app?'),
+        t('How do I deploy on every push?'),
+    ];
+
+    return (
+        <>
+            <header className="flex h-16 shrink-0 items-center gap-1 border-b border-base-300 px-4">
+                <h2 className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+                    <Sparkles
+                        className="size-5 shrink-0 text-primary"
+                        aria-hidden
+                    />
+                    <span className="truncate">{t('Assistant')}</span>
+                </h2>
+                <button
+                    type="button"
+                    className="btn btn-circle btn-text btn-sm"
+                    aria-label={t('New chat')}
+                    title={t('New chat')}
+                    onClick={startNew}
+                >
+                    <SquarePen className="size-5" aria-hidden />
+                </button>
+                <button
+                    type="button"
+                    className={cn(
+                        'btn btn-circle btn-text btn-sm',
+                        listOpen && 'bg-primary/10 text-primary',
+                    )}
+                    aria-label={t('Earlier chats')}
+                    title={t('Earlier chats')}
+                    aria-pressed={listOpen}
+                    onClick={() => setListOpen(!listOpen)}
+                >
+                    <History className="size-5" aria-hidden />
+                </button>
+                <button
+                    type="button"
+                    className="btn btn-circle btn-text btn-sm"
+                    aria-label={t('Close the assistant')}
+                    onClick={onClose}
+                >
+                    <X className="size-5" aria-hidden />
+                </button>
+            </header>
+
+            {listOpen ? (
+                <div className="flex-1 overflow-y-auto p-3">
+                    {overview?.conversations.length ? (
+                        <ul className="space-y-1">
+                            {overview.conversations.map((c) => (
+                                <li
+                                    key={c.id}
+                                    className={cn(
+                                        'flex items-center gap-1 rounded-field hover:bg-base-200',
+                                        c.id === conversation && 'bg-base-200',
+                                    )}
+                                >
+                                    <button
+                                        type="button"
+                                        className="min-w-0 flex-1 cursor-pointer px-3 py-2 text-left"
+                                        onClick={() =>
+                                            void openConversation(c.id).catch(
+                                                () =>
+                                                    setProblem(
+                                                        t(
+                                                            'This chat could not be opened.',
+                                                        ),
+                                                    ),
+                                            )
+                                        }
+                                    >
+                                        <span className="block truncate text-sm">
+                                            {c.title}
+                                        </span>
+                                        {c.updated_at && (
+                                            <span className="block text-xs text-base-content/60">
+                                                {timeAgo(c.updated_at)}
+                                            </span>
+                                        )}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn mr-1 btn-circle btn-text btn-sm"
+                                        aria-label={t('Delete “:title”', {
+                                            title: c.title,
+                                        })}
+                                        onClick={() => void remove(c.id)}
+                                    >
+                                        <Trash2
+                                            className="size-4"
+                                            aria-hidden
+                                        />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="p-3 text-sm text-base-content/70">
+                            {t('No earlier chats.')}
+                        </p>
+                    )}
+                </div>
+            ) : (
+                <div
+                    ref={scroller}
+                    className="flex-1 space-y-5 overflow-y-auto p-4"
+                    onScroll={(event) => {
+                        const box = event.currentTarget;
+                        following.current =
+                            box.scrollHeight -
+                                box.scrollTop -
+                                box.clientHeight <
+                            60;
+                    }}
+                >
+                    {messages.length === 0 && (
+                        <div className="space-y-4">
+                            <p className="text-sm text-base-content/70">
+                                {t(
+                                    'Ask how something in the panel works. It answers from the documentation and cannot see your apps or change anything.',
+                                )}
+                            </p>
+                            <ul className="space-y-2">
+                                {suggestions.map((text) => (
+                                    <li key={text}>
+                                        <button
+                                            type="button"
+                                            className="w-full cursor-pointer rounded-field border border-base-300 px-3 py-2 text-left text-sm hover:bg-base-200 disabled:cursor-default"
+                                            disabled={model === ''}
+                                            onClick={() => void ask(text)}
+                                        >
+                                            {text}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                    {messages.map((m) =>
+                        m.role === 'user' ? (
+                            <div key={m.id} className="flex justify-end">
+                                <p className="max-w-[85%] rounded-box bg-primary/10 px-3 py-2 text-sm leading-6 break-words whitespace-pre-wrap">
+                                    <span className="sr-only">
+                                        {t('You:')}{' '}
+                                    </span>
+                                    {m.content}
+                                </p>
+                            </div>
+                        ) : (
+                            <div key={m.id} className="space-y-3">
+                                <span className="sr-only">
+                                    {t('Assistant:')}
+                                </span>
+                                {m.looked_at.length > 0 && (
+                                    <LookedAt looks={m.looked_at} />
+                                )}
+                                {m.content !== '' && (
+                                    <Markdown text={m.content} />
+                                )}
+                                {busy && m === last && m.content === '' && (
+                                    <span
+                                        className="loading loading-sm loading-dots text-base-content/60"
+                                        aria-hidden
+                                    />
+                                )}
+                                {m.cut_short && (
+                                    <p className="text-xs text-base-content/60">
+                                        {t('This answer was cut short.')}
+                                    </p>
+                                )}
+                            </div>
+                        ),
+                    )}
+                    {problem && <Alert variant="error">{problem}</Alert>}
+                </div>
+            )}
+
+            {/* Read out once when it changes, not with every word. */}
+            <p className="sr-only" role="status">
+                {busy
+                    ? t('The assistant is writing.')
+                    : last?.role === 'assistant'
+                      ? t('The answer is ready.')
+                      : ''}
+            </p>
+
+            <form
+                onSubmit={submit}
+                className="shrink-0 space-y-2 border-t border-base-300 p-3"
+            >
+                <div className="flex items-end gap-2">
+                    <textarea
+                        ref={input}
+                        rows={2}
+                        maxLength={8000}
+                        aria-label={t('Your question')}
+                        placeholder={t('Ask a question')}
+                        className="textarea field-sizing-content max-h-40 min-h-0 w-full resize-none"
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                        onKeyDown={onKey}
+                    />
+                    {busy ? (
+                        <button
+                            type="button"
+                            className="btn btn-circle btn-soft"
+                            aria-label={t('Stop')}
+                            title={t('Stop')}
+                            onClick={stop}
+                        >
+                            <Square className="size-4" aria-hidden />
+                        </button>
+                    ) : (
+                        <button
+                            type="submit"
+                            className="btn btn-circle btn-primary"
+                            aria-label={t('Send')}
+                            title={t('Send')}
+                            disabled={question.trim() === '' || model === ''}
+                        >
+                            <ArrowUp className="size-5" aria-hidden />
+                        </button>
+                    )}
+                </div>
+                <select
+                    aria-label={t('Model')}
+                    className="select select-sm w-full"
+                    value={model}
+                    disabled={busy || !overview}
+                    onChange={(e) => {
+                        setModel(e.target.value);
+                        remember('local', MODEL_KEY, e.target.value);
+                    }}
+                >
+                    {overview?.models.map((m) => (
+                        <option key={m.value} value={m.value}>
+                            {m.label} ({m.provider})
+                        </option>
+                    ))}
+                </select>
+                {provider && (
+                    <p className="text-xs text-base-content/60">
+                        {t(
+                            'Answers can be wrong. What you write is sent to :provider.',
+                            { provider },
+                        )}
+                    </p>
+                )}
+            </form>
+        </>
+    );
+}
+
+/** The assistant's place on the right. It stays as it is while the person moves between pages. */
+export function AssistantHost() {
+    const { t } = useT();
+    const { auth, assistant } = usePage().props;
+    const [open, setOpen] = useAssistantOpen();
+    const [started, setStarted] = useState(false);
+    const userId = auth?.user?.id;
+
+    // Closing it only hides it: an answer goes on being written.
+    if (open && !started) setStarted(true);
+
+    useEffect(() => {
+        document.documentElement.dataset.assistant = open ? 'open' : 'closed';
+    }, [open]);
+
+    if (!assistant || userId === undefined || !started) return null;
+
+    const close = () => {
+        setOpen(false);
+        document.getElementById('assistant-button')?.focus();
+    };
+
+    return (
+        <aside
+            id="assistant"
+            aria-label={t('Assistant')}
+            hidden={!open}
+            onKeyDown={(event) => event.key === 'Escape' && close()}
+            className={cn(
+                'fixed inset-y-0 right-0 z-30 w-full flex-col border-l border-base-300 bg-base-100 shadow-xl sm:w-104 xl:shadow-none',
+                open ? 'flex' : 'hidden',
+            )}
+        >
+            <Chat key={userId} onClose={close} />
+        </aside>
+    );
+}

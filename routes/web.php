@@ -26,6 +26,7 @@ use App\Http\Controllers\AppVolumeBackupController;
 use App\Http\Controllers\AppVolumeController;
 use App\Http\Controllers\AppVolumeFilesController;
 use App\Http\Controllers\AppWebhookController;
+use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AuditExportController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BackupController;
@@ -365,6 +366,13 @@ Route::middleware('auth')->group(function () {
         Route::delete('/settings/github', [GitHubController::class, 'destroy'])->middleware('password.confirm')->name('settings.github.destroy');
     });
 
+    Route::middleware('can:'.Permissions::AI_USE)->group(function () {
+        Route::get('/assistant', [AssistantController::class, 'index'])->name('assistant.index');
+        Route::post('/assistant/ask', [AssistantController::class, 'ask'])->middleware('throttle:20,1')->name('assistant.ask');
+        Route::get('/assistant/conversations/{conversation}', [AssistantController::class, 'show'])->whereUlid('conversation')->name('assistant.conversations.show');
+        Route::delete('/assistant/conversations/{conversation}', [AssistantController::class, 'destroy'])->whereUlid('conversation')->name('assistant.conversations.destroy');
+    });
+
     Route::middleware('can:'.Permissions::AI_MANAGE)->group(function () {
         Route::get('/settings/assistant', [AiSettingsController::class, 'index'])->name('settings.assistant');
         Route::put('/settings/assistant', [AiSettingsController::class, 'update'])->middleware('password.confirm')->name('settings.assistant.update');
@@ -372,6 +380,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/settings/assistant/providers/{aiProvider}', [AiSettingsController::class, 'updateProvider'])->middleware(['password.confirm', 'throttle:10,1'])->whereNumber('aiProvider')->name('settings.assistant.providers.update');
         Route::post('/settings/assistant/providers/{aiProvider}/refresh', [AiSettingsController::class, 'refresh'])->middleware('throttle:10,1')->whereNumber('aiProvider')->name('settings.assistant.providers.refresh');
         Route::put('/settings/assistant/providers/{aiProvider}/models', [AiSettingsController::class, 'models'])->middleware('password.confirm')->whereNumber('aiProvider')->name('settings.assistant.providers.models');
+        Route::delete('/settings/assistant/conversations', [AiSettingsController::class, 'destroyConversations'])->middleware('password.confirm')->name('settings.assistant.conversations.destroy');
         Route::delete('/settings/assistant/providers/{aiProvider}', [AiSettingsController::class, 'destroy'])->middleware('password.confirm')->whereNumber('aiProvider')->name('settings.assistant.providers.destroy');
     });
 

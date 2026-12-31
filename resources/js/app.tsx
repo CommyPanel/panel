@@ -1,4 +1,5 @@
 import { createInertiaApp, router } from '@inertiajs/react';
+import { withAssistant } from '@/components/assistant/with-assistant';
 import { setLanguage } from '@/lib/i18n';
 import type { Bundle } from '@/lib/i18n';
 import type { Page } from '@inertiajs/core';
@@ -25,6 +26,6 @@ void createInertiaApp({
     withApp: (app, { page }) => {
         language(page);
 
-        return app;
+        return withAssistant(app);
     },
 });

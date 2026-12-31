@@ -321,11 +321,13 @@ function ModelsModal({
 function SettingsCard({
     settings,
     choices,
+    used,
 }: {
     settings: AiSettings;
     choices: AiModelChoice[];
+    used: number;
 }) {
-    const { t } = useT();
+    const { t, formatNumber } = useT();
     const confirmed = useConfirmedAction();
     const form = useForm({
         enabled: settings.enabled,
@@ -345,7 +347,12 @@ function SettingsCard({
     };
 
     return (
-        <Card title={t('Use and limits')}>
+        <Card
+            title={t('Use and limits')}
+            description={t('Used this month: :tokens tokens', {
+                tokens: formatNumber(used),
+            })}
+        >
             <form onSubmit={submit} className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
                     <span className="text-sm font-medium">
@@ -430,12 +437,14 @@ function SettingsCard({
 
 export default function Assistant({
     settings,
+    used_tokens,
     choices,
     providers,
     kinds,
     max_providers,
 }: {
     settings: AiSettings;
+    used_tokens: number;
     choices: AiModelChoice[];
     providers: AiProviderRow[];
     kinds: AiKindOption[];
@@ -448,6 +457,7 @@ export default function Assistant({
     const [choosing, setChoosing] = useState<number | null>(null);
     const [removing, setRemoving] = useState<AiProviderRow | null>(null);
     const [testing, setTesting] = useState<number | null>(null);
+    const [clearing, setClearing] = useState(false);
     const full = providers.length >= max_providers;
     const chosen = providers.find((p) => p.id === choosing);
 
@@ -651,13 +661,30 @@ export default function Assistant({
                         </ul>
                     </Card>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 space-y-6">
                     <SettingsCard
                         // Starts again when the saved settings change, such as when the default model is gone.
                         key={JSON.stringify(settings)}
                         settings={settings}
                         choices={choices}
+                        used={used_tokens}
                     />
+                    <Card title={t('Conversations')}>
+                        <p className="text-sm text-base-content/70">
+                            {t(
+                                "Each person sees only their own. They are stored encrypted, apart from the panel's backups.",
+                            )}
+                        </p>
+                        <div className="flex justify-end">
+                            <Button
+                                variant="soft"
+                                onClick={() => setClearing(true)}
+                            >
+                                <Trash2 className="size-4" aria-hidden />
+                                {t('Delete all conversations')}
+                            </Button>
+                        </div>
+                    </Card>
                 </div>
             </div>
             {editing !== null && (
@@ -688,6 +715,25 @@ export default function Assistant({
             >
                 {t(
                     'Its key is deleted from this server and its models can no longer be used. The key itself stays valid until you withdraw it at the provider.',
+                )}
+            </ConfirmModal>
+            <ConfirmModal
+                open={clearing}
+                title={t('Delete all conversations?')}
+                confirmLabel={t('Delete')}
+                onConfirm={() => {
+                    setClearing(false);
+                    void confirmed.run(() =>
+                        router.delete(
+                            AiSettingsController.destroyConversations(),
+                            { preserveScroll: true },
+                        ),
+                    );
+                }}
+                onClose={() => setClearing(false)}
+            >
+                {t(
+                    'The conversations of everyone who uses the assistant are deleted. This cannot be undone.',
                 )}
             </ConfirmModal>
             {confirmed.modal}

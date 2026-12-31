@@ -25,6 +25,8 @@ declare module '@inertiajs/core' {
             } | null;
             /** Set while a newer release exists and the user can see the server; null otherwise. */
             update: { current: string; latest: string } | null;
+            /** Whether this person can open the assistant. */
+            assistant: boolean;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

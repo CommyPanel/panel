@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Ai\AiProviderFailed;
 use App\Ai\AiProviderKind;
 use App\Ai\AiSettings;
+use App\Ai\Conversations;
 use App\Ai\ModelCatalog;
+use App\Ai\TokenUsage;
 use App\Alerts\WebhookGuard;
 use App\Audit\AuditLogger;
 use App\Models\AiProvider;
@@ -22,9 +24,10 @@ use Inertia\Response;
  */
 class AiSettingsController extends Controller
 {
-    public function index(AiSettings $settings): Response
+    public function index(AiSettings $settings, TokenUsage $usage): Response
     {
         return Inertia::render('settings/assistant', [
+            'used_tokens' => $usage->thisMonth(),
             'settings' => $settings->toArray(),
             'choices' => $settings->models(),
             'providers' => AiProvider::query()->orderBy('id')->get()->map(fn (AiProvider $p) => [
@@ -167,6 +170,14 @@ class AiSettingsController extends Controller
         $audit->record('ai.models_changed', $request->user(), ['name' => $aiProvider->name, 'before' => $before, 'after' => $aiProvider->offered]);
 
         return back()->with('status', __('Saved.'));
+    }
+
+    /** Everybody's, at once. What was used this month still counts. */
+    public function destroyConversations(Request $request, Conversations $conversations, AuditLogger $audit): RedirectResponse
+    {
+        $audit->record('ai.conversations_deleted', $request->user(), ['conversations' => $conversations->deleteAll()]);
+
+        return back()->with('status', __('All conversations were deleted.'));
     }
 
     public function destroy(Request $request, AiProvider $aiProvider, AuditLogger $audit): RedirectResponse

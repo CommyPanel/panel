@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Ai\Conversations;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -40,6 +41,7 @@ class User extends Authenticatable
     {
         // A deleted account leaves no working or lingering API tokens behind.
         static::deleting(fn (self $user) => $user->tokens()->delete());
+        static::deleted(fn (self $user) => app(Conversations::class)->deleteFor($user));
     }
 
     /**

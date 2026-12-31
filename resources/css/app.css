@@ -252,6 +252,13 @@ body {
     text-align: left;
 }
 
+/* Messages appear beside the assistant, not over it. */
+@media (min-width: 80rem) {
+    html[data-assistant='open'] .Toastify__toast-container {
+        right: 27rem;
+    }
+}
+
 /* Toast notifications (react-toastify), painted with the theme's own tokens. */
 .Toastify {
     --toastify-font-family: inherit;

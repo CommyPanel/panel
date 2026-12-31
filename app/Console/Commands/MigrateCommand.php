@@ -11,7 +11,7 @@ class MigrateCommand extends Command
 {
     protected $signature = 'commypanel:migrate {--force : Run in production without confirmation}';
 
-    protected $description = 'Create the panel SQLite files and migrate the main, queue and cache databases';
+    protected $description = 'Create the panel SQLite files and migrate all of its databases';
 
     /**
      * Connection name => migration path (null uses the default path).
@@ -25,6 +25,7 @@ class MigrateCommand extends Command
     private const DATABASES = [
         'cache' => 'database/migrations/cache',
         'queue' => 'database/migrations/queue',
+        'ai' => 'database/migrations/ai',
         'main' => null,
     ];
 

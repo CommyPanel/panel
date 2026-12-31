@@ -36,7 +36,7 @@ fi
 (cd "$ROOT" && npm run build --silent)
 
 log "Collecting the application"
-for path in app bootstrap config database lang public resources/views routes artisan composer.json composer.lock LICENSE installer; do
+for path in app bootstrap config database lang public resources/views resources/assistant routes artisan composer.json composer.lock LICENSE installer; do
     mkdir -p "$STAGE/$(dirname "$path")"
     cp -R "$ROOT/$path" "$STAGE/$path"
 done
@@ -46,6 +46,9 @@ done
 for file in lang/en.json lang/fr.json lang/de.json lang/es.json lang/ru.json lang/uk.json lang/tr.json lang/fr/validation.php; do
     [ -f "$STAGE/$file" ] || { printf 'error: %s is missing from the release\n' "$file" >&2; exit 1; }
 done
+
+# The assistant searches the documentation of its own release (scripts/sync-docs.sh).
+[ -f "$STAGE/resources/assistant/docs/intro.md" ] || { echo 'error: the documentation is missing from the release' >&2; exit 1; }
 
 # Runtime state and local leftovers never ship.
 rm -rf "$STAGE/bootstrap/cache"

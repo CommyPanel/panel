@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
 
 /*
@@ -16,6 +17,8 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    // RefreshDatabase looks after the main database only.
+    ->beforeEach(fn () => Artisan::call('migrate', ['--database' => 'ai', '--path' => 'database/migrations/ai']))
     ->in('Feature');
 
 // Integration tests manage their own database files, so they do not use RefreshDatabase.

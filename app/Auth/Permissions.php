@@ -63,6 +63,8 @@ final class Permissions
 
     public const NOTIFICATIONS_MANAGE = 'notifications.manage';
 
+    public const AI_USE = 'ai.use';
+
     public const AI_MANAGE = 'ai.manage';
 
     public const SERVER_VIEW = 'server.view';
@@ -126,6 +128,7 @@ final class Permissions
             self::TOKENS_MANAGE => ['group' => __('Access'), 'label' => __('Manage own API tokens'), 'description' => __('Create and revoke your own API tokens for scripts and CI. A token can only do what you may do yourself (read apps, start deployments), optionally limited to some apps, and stops working if you lose that permission. Creating and revoking ask for your password and are recorded in the audit log.')],
             self::GITHUB_MANAGE => ['group' => __('Server'), 'label' => __('Connect GitHub'), 'description' => __('Create the panel\'s GitHub App, install it on an account and disconnect it. The app can read the code of the repositories you give it access to on GitHub, and anyone who may create apps can then deploy those repositories.')],
             self::NOTIFICATIONS_MANAGE => ['group' => __('Server'), 'label' => __('Manage notifications'), 'description' => __('Choose where alerts are sent (Slack, Discord, Teams, ntfy, Telegram or any webhook) and which events each target gets, send a test message and switch a target off. Addresses are stored encrypted and never shown again; messages say what happened and link to the panel, never logs or secrets.')],
+            self::AI_USE => ['group' => __('Server'), 'label' => __('Use the assistant'), 'description' => __('Ask the AI assistant questions. What is asked is sent to the connected AI provider and costs money there. The assistant shows nobody more than their own permissions allow.')],
             self::AI_MANAGE => ['group' => __('Server'), 'label' => __('Manage the assistant'), 'description' => __('Switch the AI assistant on or off, connect AI providers with their keys, choose which models people may use and set the limits. Keys are stored encrypted and never shown again. Using the assistant costs money at the provider.')],
             self::SERVER_VIEW => ['group' => __('Server'), 'label' => __('View the server'), 'description' => __('See host resources, service states, Docker and nginx status.')],
             self::SERVER_MANAGE => ['group' => __('Server'), 'label' => __('Manage Docker and nginx'), 'description' => __('Reload nginx, test its configuration, limit who reaches the panel\'s domain, remove unused images and read container logs.')],

@@ -29,6 +29,7 @@ it('migrates from nothing with the database cache store', function () {
         'DB_MAIN_DATABASE' => $dir.'/db/main.sqlite',
         'DB_QUEUE_DATABASE' => $dir.'/db/queue.sqlite',
         'DB_CACHE_DATABASE' => $dir.'/db/cache.sqlite',
+        'DB_AI_DATABASE' => $dir.'/db/ai.sqlite',
     ];
 
     $first = Process::path(base_path())->env($env)->run([PHP_BINARY, 'artisan', 'commypanel:migrate', '--force']);
@@ -37,7 +38,7 @@ it('migrates from nothing with the database cache store', function () {
     expect($first->successful())->toBeTrue($first->output().$first->errorOutput())
         ->and($second->successful())->toBeTrue($second->output().$second->errorOutput())
         ->and($first->output())->toContain('create_permission_tables')
-        ->and(file_exists($dir.'/db/main.sqlite') && file_exists($dir.'/db/cache.sqlite') && file_exists($dir.'/db/queue.sqlite'))->toBeTrue();
+        ->and(file_exists($dir.'/db/main.sqlite') && file_exists($dir.'/db/cache.sqlite') && file_exists($dir.'/db/queue.sqlite') && file_exists($dir.'/db/ai.sqlite'))->toBeTrue();
 
     File::deleteDirectory($dir);
 });

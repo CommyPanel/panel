@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Ai\AiSettings;
 use App\Auth\Permissions;
 use App\Auth\UserAccess;
 use App\Host\HostHealth;
@@ -56,6 +57,8 @@ class HandleInertiaRequests extends Middleware
             'update' => fn () => $request->user()?->can(Permissions::SERVER_VIEW)
                 ? app(UpdateChecker::class)->status()->summary()
                 : null,
+            // Whether this person can open the assistant.
+            'assistant' => fn () => ($request->user()?->can(Permissions::AI_USE) ?? false) && app(AiSettings::class)->available(),
             'flash' => [
                 'status' => $request->session()->get('status'),
                 'warning' => $request->session()->get('warning'),
