@@ -2221,7 +2221,6 @@
     "Each person sees only their own. They are stored encrypted, apart from the panel's backups.": "Jede Person sieht nur ihre eigenen. Sie werden verschlüsselt gespeichert und sind nicht in den Sicherungen des Panels enthalten.",
     "Earlier chats": "Frühere Chats",
     "How do I connect a domain to an app?": "Wie verbinde ich eine Domain mit einer App?",
-    "Model": "Modell",
     "New chat": "Neuer Chat",
     "No earlier chats.": "Keine früheren Chats.",
     "Searched the documentation for “:query”": "In der Dokumentation nach „:query“ gesucht",
@@ -2261,5 +2260,13 @@
     "Looked at the names of the variables of :app": "Namen der Variablen von :app angesehen",
     "Looked at the server": "Server angesehen",
     "That can be names and states of apps, domains, databases and backups, error messages, and how busy the server is, as far as the person asking may see them. Never passwords, keys or the values of variables.": "Das können Namen und Zustände von Apps, Domains, Datenbanken und Backups, Fehlermeldungen und die Auslastung des Servers sein, soweit die fragende Person sie sehen darf. Niemals Passwörter, Schlüssel oder die Werte von Variablen.",
-    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Antworten können falsch sein. Was Sie schreiben und was der Assistent nachsieht, wird an :provider gesendet."
+    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Antworten können falsch sein. Was Sie schreiben und was der Assistent nachsieht, wird an :provider gesendet.",
+    "Back to the chat": "Zurück zum Chat",
+    "Choose a model": "Modell wählen",
+    "Drag to change the width": "Ziehen, um die Breite zu ändern",
+    "Find a model": "Modell suchen",
+    "Model: :model. Choose another one": "Modell: :model. Ein anderes wählen",
+    "No model has this name.": "Kein Modell heißt so.",
+    "one:Looked at :count thing|other:Looked at :count things": "one::count Sache angesehen|other::count Dinge angesehen",
+    "Width of the assistant": "Breite des Assistenten"
 }

@@ -252,11 +252,35 @@ body {
     text-align: left;
 }
 
-/* Messages appear beside the assistant, not over it. */
+/*
+ * How wide the assistant is. `--assistant-wanted` is set by dragging its edge (resize-handle.tsx has
+ * the same limits). Where it stands beside the page, the menu and a usable page keep their room.
+ */
+:root {
+    --assistant-wanted: 26rem;
+    --assistant-width: clamp(22rem, var(--assistant-wanted), min(50rem, 90vw));
+}
 @media (min-width: 80rem) {
-    html[data-assistant='open'] .Toastify__toast-container {
-        right: 27rem;
+    :root {
+        --assistant-width: clamp(
+            22rem,
+            var(--assistant-wanted),
+            min(50rem, 100vw - 46rem)
+        );
     }
+
+    /* Messages appear beside the assistant, not over it. */
+    html[data-assistant='open'] .Toastify__toast-container {
+        right: calc(var(--assistant-width) + 1rem);
+    }
+}
+html[data-assistant-resizing] {
+    cursor: col-resize;
+    user-select: none;
+}
+/* The page follows the edge at once, instead of gliding after it. */
+html[data-assistant-resizing] * {
+    transition: none !important;
 }
 
 /* Toast notifications (react-toastify), painted with the theme's own tokens. */

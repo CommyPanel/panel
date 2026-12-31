@@ -31,6 +31,13 @@ it('only makes links to the panel and its documentation', function () {
         '![a](https://evil.example.com/pixel.png?data=secret)' => null,
         '![a](/apps/shop)' => null,
         'https://evil.example.com/?data=secret' => null,
+        '[/databases](https://panel.local/databases)' => '/databases',
+        '[/apps/shop](/apps/shop)' => '/apps/shop',
+        '![/apps](https://evil.example.com/x)' => null,
+        '/apps/shop.' => '/apps/shop',
+        '/etc/passwd' => null,
+        '/settings/../x' => null,
+        'https://evil.example.com/apps' => null,
     ];
     $blocks = markdown(implode("\n\n", array_keys($links)));
 
@@ -41,6 +48,10 @@ it('only makes links to the panel and its documentation', function () {
 
     // An address that is not a link is still shown, so nobody is misled about where it goes.
     expect($blocks[2]['children'][0]['text'])->toBe('a (https://evil.example.com/?data=secret)');
+});
+
+it('never puts a link inside a link', function () {
+    expect(markdown('[**/apps**](/apps/shop)')[0]['children'][0]['children'][0]['children'][0])->toBe(['type' => 'text', 'text' => '/apps']);
 });
 
 it('leaves HTML as text', function () {

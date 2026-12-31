@@ -2221,7 +2221,6 @@
     "Each person sees only their own. They are stored encrypted, apart from the panel's backups.": "Herkes yalnızca kendi konuşmalarını görür. Şifreli olarak saklanırlar ve panelin yedeklerine dahil edilmezler.",
     "Earlier chats": "Önceki sohbetler",
     "How do I connect a domain to an app?": "Bir uygulamaya nasıl alan adı bağlarım?",
-    "Model": "Model",
     "New chat": "Yeni sohbet",
     "No earlier chats.": "Önceki sohbet yok.",
     "Searched the documentation for “:query”": "Belgelerde “:query” arandı",
@@ -2261,5 +2260,13 @@
     "Looked at the names of the variables of :app": ":app uygulamasının değişken adlarına bakıldı",
     "Looked at the server": "Sunucuya bakıldı",
     "That can be names and states of apps, domains, databases and backups, error messages, and how busy the server is, as far as the person asking may see them. Never passwords, keys or the values of variables.": "Bunlar, soran kişinin görmesine izin verildiği ölçüde uygulamaların, alan adlarının, veritabanlarının ve yedeklerin adları ve durumları, hata iletileri ve sunucunun ne kadar meşgul olduğu olabilir. Parolalar, anahtarlar veya değişkenlerin değerleri asla gönderilmez.",
-    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Yanıtlar yanlış olabilir. Yazdıklarınız ve asistanın baktıkları :provider sağlayıcısına gönderilir."
+    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Yanıtlar yanlış olabilir. Yazdıklarınız ve asistanın baktıkları :provider sağlayıcısına gönderilir.",
+    "Back to the chat": "Sohbete dön",
+    "Choose a model": "Model seçin",
+    "Drag to change the width": "Genişliği değiştirmek için sürükleyin",
+    "Find a model": "Model ara",
+    "Model: :model. Choose another one": "Model: :model. Başka bir tane seçin",
+    "No model has this name.": "Bu adda bir model yok.",
+    "one:Looked at :count thing|other:Looked at :count things": "one::count şeye bakıldı|other::count şeye bakıldı",
+    "Width of the assistant": "Asistanın genişliği"
 }

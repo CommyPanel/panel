@@ -387,7 +387,7 @@ export default function AppLayout({ title, children }: Props) {
                         'min-w-0 transition-[padding]',
                         collapsed ? 'lg:pl-20' : 'lg:pl-64',
                         // Room for the assistant; on smaller screens it lies over the page.
-                        assistantOpen && 'xl:pr-104',
+                        assistantOpen && 'xl:pr-(--assistant-width)',
                     )}
                 >
                     <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-base-300 bg-base-100 px-4 sm:px-6">

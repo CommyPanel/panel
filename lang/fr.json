@@ -2221,7 +2221,6 @@
     "Each person sees only their own. They are stored encrypted, apart from the panel's backups.": "Chacun ne voit que les siennes. Elles sont stockées chiffrées et ne font pas partie des sauvegardes du panneau.",
     "Earlier chats": "Discussions précédentes",
     "How do I connect a domain to an app?": "Comment connecter un domaine à une application ?",
-    "Model": "Modèle",
     "New chat": "Nouvelle discussion",
     "No earlier chats.": "Aucune discussion précédente.",
     "Searched the documentation for “:query”": "Recherche de « :query » dans la documentation",
@@ -2261,5 +2260,13 @@
     "Looked at the names of the variables of :app": "Noms des variables de :app consultés",
     "Looked at the server": "Serveur consulté",
     "That can be names and states of apps, domains, databases and backups, error messages, and how busy the server is, as far as the person asking may see them. Never passwords, keys or the values of variables.": "Il peut s'agir des noms et des états des applications, domaines, bases de données et sauvegardes, des messages d'erreur et de la charge du serveur, dans la mesure où la personne qui pose la question peut les voir. Jamais des mots de passe, des clés ou des valeurs de variables.",
-    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Les réponses peuvent être fausses. Ce que vous écrivez et ce que l'assistant consulte est envoyé à :provider."
+    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Les réponses peuvent être fausses. Ce que vous écrivez et ce que l'assistant consulte est envoyé à :provider.",
+    "Back to the chat": "Retour à la discussion",
+    "Choose a model": "Choisir un modèle",
+    "Drag to change the width": "Faites glisser pour changer la largeur",
+    "Find a model": "Chercher un modèle",
+    "Model: :model. Choose another one": "Modèle : :model. En choisir un autre",
+    "No model has this name.": "Aucun modèle ne porte ce nom.",
+    "one:Looked at :count thing|other:Looked at :count things": "one::count élément consulté|many::count éléments consultés|other::count éléments consultés",
+    "Width of the assistant": "Largeur de l'assistant"
 }

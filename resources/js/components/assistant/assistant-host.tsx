@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import {
     ArrowUp,
     BookOpen,
+    ChevronDown,
     History,
     Search,
     Sparkles,
@@ -14,6 +15,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import AssistantController from '@/actions/App/Http/Controllers/AssistantController';
 import { Markdown } from '@/components/assistant/markdown';
+import { ModelPicker } from '@/components/assistant/model-picker';
+import { Overlay } from '@/components/assistant/overlay';
+import { ResizeHandle } from '@/components/assistant/resize-handle';
 import { Alert } from '@/components/ui/alert';
 import { useAssistantOpen } from '@/hooks/use-assistant-open';
 import { useT } from '@/hooks/use-t';
@@ -103,31 +107,59 @@ function LookText({ look: { tool, about } }: { look: AiLook }) {
     }
 }
 
-function LookedAt({ looks }: { looks: AiLook[] }) {
+/** Shown one by one while it works, and as one line once there is an answer to read. */
+function LookedAt({ looks, working }: { looks: AiLook[]; working: boolean }) {
+    const { tn } = useT();
+    const [open, setOpen] = useState(false);
+    const folds = !working && looks.length > 1;
+
     return (
-        <ul className="space-y-1">
-            {looks.map((look, i) => (
-                <li
-                    key={i}
-                    className="flex items-start gap-2 text-xs text-base-content/60"
+        <div className="space-y-2 text-xs text-base-content/60">
+            {folds && (
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    className="flex cursor-pointer items-center gap-2 hover:text-base-content"
+                    onClick={() => setOpen(!open)}
                 >
-                    {look.tool === 'search_docs' ? (
-                        <BookOpen
-                            className="mt-0.5 size-3.5 shrink-0"
-                            aria-hidden
-                        />
-                    ) : (
-                        <Search
-                            className="mt-0.5 size-3.5 shrink-0"
-                            aria-hidden
-                        />
+                    <Search className="size-3.5 shrink-0" aria-hidden />
+                    {tn(
+                        'one:Looked at :count thing|other:Looked at :count things',
+                        looks.length,
                     )}
-                    <span className="min-w-0 break-words">
-                        <LookText look={look} />
-                    </span>
-                </li>
-            ))}
-        </ul>
+                    <ChevronDown
+                        className={cn(
+                            'size-3.5 shrink-0 transition-transform',
+                            open && 'rotate-180',
+                        )}
+                        aria-hidden
+                    />
+                </button>
+            )}
+            {(!folds || open) && (
+                <ul className={cn('space-y-1', folds && 'pl-5.5')}>
+                    {looks.map((look, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                            {!folds &&
+                                (look.tool === 'search_docs' ? (
+                                    <BookOpen
+                                        className="mt-0.5 size-3.5 shrink-0"
+                                        aria-hidden
+                                    />
+                                ) : (
+                                    <Search
+                                        className="mt-0.5 size-3.5 shrink-0"
+                                        aria-hidden
+                                    />
+                                ))}
+                            <span className="min-w-0 break-words">
+                                <LookText look={look} />
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
     );
 }
 
@@ -140,7 +172,7 @@ function Chat({ onClose }: { onClose: () => void }) {
     const [question, setQuestion] = useState('');
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
-    const [listOpen, setListOpen] = useState(false);
+    const [view, setView] = useState<'chat' | 'chats' | 'models'>('chat');
     const running = useRef<AbortController | null>(null);
     const scroller = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
@@ -162,7 +194,7 @@ function Chat({ onClose }: { onClose: () => void }) {
 
     const openConversation = (id: string) => {
         running.current?.abort();
-        setListOpen(false);
+        setView('chat');
         setProblem(null);
 
         return getJson<{ id: string; messages: AiChatMessage[] }>(
@@ -204,12 +236,19 @@ function Chat({ onClose }: { onClose: () => void }) {
         if (box && following.current) box.scrollTop = box.scrollHeight;
     }, [messages, problem]);
 
+    // Whatever was lying over the chat is gone: on with typing.
+    const covered = useRef(false);
+    useEffect(() => {
+        if (view === 'chat' && covered.current) input.current?.focus();
+        covered.current = view !== 'chat';
+    }, [view]);
+
     const startNew = () => {
         running.current?.abort();
         setConversation(null);
         setMessages([]);
         setProblem(null);
-        setListOpen(false);
+        setView('chat');
         remember('session', CONVERSATION_KEY, '');
         input.current?.focus();
     };
@@ -222,6 +261,7 @@ function Chat({ onClose }: { onClose: () => void }) {
         });
 
         if (!response.ok) {
+            setView('chat');
             setProblem(
                 t('Request failed (:status)', { status: response.status }),
             );
@@ -395,7 +435,7 @@ function Chat({ onClose }: { onClose: () => void }) {
         }
     };
 
-    const provider = overview?.models.find((m) => m.value === model)?.provider;
+    const chosen = overview?.models.find((m) => m.value === model);
     const last = messages[messages.length - 1];
     const suggestions = [
         t('How do I connect a domain to an app?'),
@@ -405,104 +445,46 @@ function Chat({ onClose }: { onClose: () => void }) {
 
     return (
         <>
-            <header className="flex h-16 shrink-0 items-center gap-1 border-b border-base-300 px-4">
-                <h2 className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
-                    <Sparkles
-                        className="size-5 shrink-0 text-primary"
-                        aria-hidden
-                    />
-                    <span className="truncate">{t('Assistant')}</span>
-                </h2>
-                <button
-                    type="button"
-                    className="btn btn-circle btn-text btn-sm"
-                    aria-label={t('New chat')}
-                    title={t('New chat')}
-                    onClick={startNew}
-                >
-                    <SquarePen className="size-5" aria-hidden />
-                </button>
-                <button
-                    type="button"
-                    className={cn(
-                        'btn btn-circle btn-text btn-sm',
-                        listOpen && 'bg-primary/10 text-primary',
-                    )}
-                    aria-label={t('Earlier chats')}
-                    title={t('Earlier chats')}
-                    aria-pressed={listOpen}
-                    onClick={() => setListOpen(!listOpen)}
-                >
-                    <History className="size-5" aria-hidden />
-                </button>
-                <button
-                    type="button"
-                    className="btn btn-circle btn-text btn-sm"
-                    aria-label={t('Close the assistant')}
-                    onClick={onClose}
-                >
-                    <X className="size-5" aria-hidden />
-                </button>
-            </header>
+            <div
+                className="flex min-h-0 flex-1 flex-col"
+                inert={view !== 'chat'}
+            >
+                <header className="flex h-16 shrink-0 items-center gap-1 border-b border-base-300 px-4">
+                    <h2 className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+                        <Sparkles
+                            className="size-5 shrink-0 text-primary"
+                            aria-hidden
+                        />
+                        <span className="truncate">{t('Assistant')}</span>
+                    </h2>
+                    <button
+                        type="button"
+                        className="btn btn-square btn-text btn-sm"
+                        aria-label={t('New chat')}
+                        title={t('New chat')}
+                        onClick={startNew}
+                    >
+                        <SquarePen className="size-5" aria-hidden />
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-square btn-text btn-sm"
+                        aria-label={t('Earlier chats')}
+                        title={t('Earlier chats')}
+                        onClick={() => setView('chats')}
+                    >
+                        <History className="size-5" aria-hidden />
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-square btn-text btn-sm"
+                        aria-label={t('Close the assistant')}
+                        onClick={onClose}
+                    >
+                        <X className="size-5" aria-hidden />
+                    </button>
+                </header>
 
-            {listOpen ? (
-                <div className="flex-1 overflow-y-auto p-3">
-                    {overview?.conversations.length ? (
-                        <ul className="space-y-1">
-                            {overview.conversations.map((c) => (
-                                <li
-                                    key={c.id}
-                                    className={cn(
-                                        'flex items-center gap-1 rounded-field hover:bg-base-200',
-                                        c.id === conversation && 'bg-base-200',
-                                    )}
-                                >
-                                    <button
-                                        type="button"
-                                        className="min-w-0 flex-1 cursor-pointer px-3 py-2 text-left"
-                                        onClick={() =>
-                                            void openConversation(c.id).catch(
-                                                () =>
-                                                    setProblem(
-                                                        t(
-                                                            'This chat could not be opened.',
-                                                        ),
-                                                    ),
-                                            )
-                                        }
-                                    >
-                                        <span className="block truncate text-sm">
-                                            {c.title}
-                                        </span>
-                                        {c.updated_at && (
-                                            <span className="block text-xs text-base-content/60">
-                                                {timeAgo(c.updated_at)}
-                                            </span>
-                                        )}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn mr-1 btn-circle btn-text btn-sm"
-                                        aria-label={t('Delete “:title”', {
-                                            title: c.title,
-                                        })}
-                                        onClick={() => void remove(c.id)}
-                                    >
-                                        <Trash2
-                                            className="size-4"
-                                            aria-hidden
-                                        />
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <p className="p-3 text-sm text-base-content/70">
-                            {t('No earlier chats.')}
-                        </p>
-                    )}
-                </div>
-            ) : (
                 <div
                     ref={scroller}
                     className="flex-1 space-y-5 overflow-y-auto p-4"
@@ -554,7 +536,14 @@ function Chat({ onClose }: { onClose: () => void }) {
                                     {t('Assistant:')}
                                 </span>
                                 {m.looked_at.length > 0 && (
-                                    <LookedAt looks={m.looked_at} />
+                                    <LookedAt
+                                        looks={m.looked_at}
+                                        working={
+                                            busy &&
+                                            m === last &&
+                                            m.content === ''
+                                        }
+                                    />
                                 )}
                                 {m.content !== '' && (
                                     <Markdown text={m.content} />
@@ -575,80 +564,162 @@ function Chat({ onClose }: { onClose: () => void }) {
                     )}
                     {problem && <Alert variant="error">{problem}</Alert>}
                 </div>
-            )}
 
-            {/* Read out once when it changes, not with every word. */}
-            <p className="sr-only" role="status">
-                {busy
-                    ? t('The assistant is writing.')
-                    : last?.role === 'assistant'
-                      ? t('The answer is ready.')
-                      : ''}
-            </p>
+                {/* Read out once when it changes, not with every word. */}
+                <p className="sr-only" role="status">
+                    {busy
+                        ? t('The assistant is writing.')
+                        : last?.role === 'assistant'
+                          ? t('The answer is ready.')
+                          : ''}
+                </p>
 
-            <form
-                onSubmit={submit}
-                className="shrink-0 space-y-2 border-t border-base-300 p-3"
-            >
-                <div className="flex items-end gap-2">
-                    <textarea
-                        ref={input}
-                        rows={2}
-                        maxLength={8000}
-                        aria-label={t('Your question')}
-                        placeholder={t('Ask a question')}
-                        className="textarea field-sizing-content max-h-40 min-h-0 w-full resize-none"
-                        value={question}
-                        onChange={(e) => setQuestion(e.target.value)}
-                        onKeyDown={onKey}
-                    />
-                    {busy ? (
-                        <button
-                            type="button"
-                            className="btn btn-circle btn-soft"
-                            aria-label={t('Stop')}
-                            title={t('Stop')}
-                            onClick={stop}
-                        >
-                            <Square className="size-4" aria-hidden />
-                        </button>
-                    ) : (
-                        <button
-                            type="submit"
-                            className="btn btn-circle btn-primary"
-                            aria-label={t('Send')}
-                            title={t('Send')}
-                            disabled={question.trim() === '' || model === ''}
-                        >
-                            <ArrowUp className="size-5" aria-hidden />
-                        </button>
-                    )}
-                </div>
-                <select
-                    aria-label={t('Model')}
-                    className="select select-sm w-full"
-                    value={model}
-                    disabled={busy || !overview}
-                    onChange={(e) => {
-                        setModel(e.target.value);
-                        remember('local', MODEL_KEY, e.target.value);
-                    }}
+                <form
+                    onSubmit={submit}
+                    className="shrink-0 space-y-2 border-t border-base-300 p-3"
                 >
-                    {overview?.models.map((m) => (
-                        <option key={m.value} value={m.value}>
-                            {m.label} ({m.provider})
-                        </option>
-                    ))}
-                </select>
-                {provider && (
-                    <p className="text-xs text-base-content/60">
-                        {t(
-                            'Answers can be wrong. What you write and what it looks up are sent to :provider.',
-                            { provider },
-                        )}
-                    </p>
-                )}
-            </form>
+                    <div className="rounded-box border border-base-content/30 bg-base-100 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+                        <textarea
+                            ref={input}
+                            rows={3}
+                            maxLength={8000}
+                            aria-label={t('Your question')}
+                            placeholder={t('Ask a question')}
+                            className="block field-sizing-content max-h-72 min-h-24 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base leading-6 outline-none placeholder:text-base-content/60 sm:text-sm sm:leading-6"
+                            value={question}
+                            onChange={(e) => setQuestion(e.target.value)}
+                            onKeyDown={onKey}
+                        />
+                        <div className="flex items-center justify-between gap-2 p-2">
+                            <button
+                                type="button"
+                                className="badge-soft badge max-w-full min-w-0 cursor-pointer gap-1 hover:text-primary disabled:cursor-default"
+                                aria-label={t(
+                                    'Model: :model. Choose another one',
+                                    {
+                                        model: chosen?.label ?? '',
+                                    },
+                                )}
+                                title={t('Choose a model')}
+                                disabled={!overview}
+                                onClick={() => setView('models')}
+                            >
+                                <span className="truncate">
+                                    {chosen?.label ?? t('Choose a model')}
+                                </span>
+                                <ChevronDown
+                                    className="size-3.5 shrink-0"
+                                    aria-hidden
+                                />
+                            </button>
+                            {busy ? (
+                                <button
+                                    type="button"
+                                    className="btn btn-square shrink-0 btn-soft btn-sm"
+                                    aria-label={t('Stop')}
+                                    title={t('Stop')}
+                                    onClick={stop}
+                                >
+                                    <Square className="size-4" aria-hidden />
+                                </button>
+                            ) : (
+                                <button
+                                    type="submit"
+                                    className="btn btn-square shrink-0 btn-sm btn-primary"
+                                    aria-label={t('Send')}
+                                    title={t('Send')}
+                                    disabled={
+                                        question.trim() === '' || model === ''
+                                    }
+                                >
+                                    <ArrowUp className="size-5" aria-hidden />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                    {chosen && (
+                        <p className="px-1 text-xs text-base-content/60">
+                            {t(
+                                'Answers can be wrong. What you write and what it looks up are sent to :provider.',
+                                { provider: chosen.provider },
+                            )}
+                        </p>
+                    )}
+                </form>
+            </div>
+            {view === 'chats' && (
+                <Overlay
+                    title={t('Earlier chats')}
+                    onBack={() => setView('chat')}
+                >
+                    {overview?.conversations.length ? (
+                        <ul className="space-y-1">
+                            {overview.conversations.map((c) => (
+                                <li
+                                    key={c.id}
+                                    className={cn(
+                                        'flex items-center gap-1 rounded-field hover:bg-base-200',
+                                        c.id === conversation && 'bg-base-200',
+                                    )}
+                                >
+                                    <button
+                                        type="button"
+                                        className="min-w-0 flex-1 cursor-pointer px-3 py-2 text-left"
+                                        onClick={() =>
+                                            void openConversation(c.id).catch(
+                                                () =>
+                                                    setProblem(
+                                                        t(
+                                                            'This chat could not be opened.',
+                                                        ),
+                                                    ),
+                                            )
+                                        }
+                                    >
+                                        <span className="block truncate text-sm">
+                                            {c.title}
+                                        </span>
+                                        {c.updated_at && (
+                                            <span className="block text-xs text-base-content/60">
+                                                {timeAgo(c.updated_at)}
+                                            </span>
+                                        )}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn mr-1 btn-square btn-text btn-sm"
+                                        aria-label={t('Delete “:title”', {
+                                            title: c.title,
+                                        })}
+                                        onClick={() => void remove(c.id)}
+                                    >
+                                        <Trash2
+                                            className="size-4"
+                                            aria-hidden
+                                        />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="p-3 text-sm text-base-content/70">
+                            {t('No earlier chats.')}
+                        </p>
+                    )}
+                </Overlay>
+            )}
+            {view === 'models' && (
+                <ModelPicker
+                    models={overview?.models ?? []}
+                    chosen={model}
+                    onBack={() => setView('chat')}
+                    onChoose={(value) => {
+                        setModel(value);
+                        remember('local', MODEL_KEY, value);
+                        setView('chat');
+                    }}
+                />
+            )}
         </>
     );
 }
@@ -682,10 +753,11 @@ export function AssistantHost() {
             hidden={!open}
             onKeyDown={(event) => event.key === 'Escape' && close()}
             className={cn(
-                'fixed inset-y-0 right-0 z-30 w-full flex-col border-l border-base-300 bg-base-100 shadow-xl sm:w-104 xl:shadow-none',
+                'fixed inset-y-0 right-0 z-30 w-full flex-col border-l border-base-300 bg-base-100 shadow-xl sm:w-(--assistant-width) xl:shadow-none',
                 open ? 'flex' : 'hidden',
             )}
         >
+            <ResizeHandle />
             <Chat key={userId} onClose={close} />
         </aside>
     );

@@ -2221,7 +2221,6 @@
     "Each person sees only their own. They are stored encrypted, apart from the panel's backups.": "Cada persona ve solo las suyas. Se guardan cifradas y no forman parte de las copias de seguridad del panel.",
     "Earlier chats": "Chats anteriores",
     "How do I connect a domain to an app?": "¿Cómo conecto un dominio a una aplicación?",
-    "Model": "Modelo",
     "New chat": "Nuevo chat",
     "No earlier chats.": "No hay chats anteriores.",
     "Searched the documentation for “:query”": "Búsqueda de «:query» en la documentación",
@@ -2261,5 +2260,13 @@
     "Looked at the names of the variables of :app": "Se consultaron los nombres de las variables de :app",
     "Looked at the server": "Se consultó el servidor",
     "That can be names and states of apps, domains, databases and backups, error messages, and how busy the server is, as far as the person asking may see them. Never passwords, keys or the values of variables.": "Pueden ser nombres y estados de aplicaciones, dominios, bases de datos y copias de seguridad, mensajes de error y la carga del servidor, en la medida en que la persona que pregunta pueda verlos. Nunca contraseñas, claves ni los valores de las variables.",
-    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Las respuestas pueden ser incorrectas. Lo que escriba y lo que consulte el asistente se envía a :provider."
+    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Las respuestas pueden ser incorrectas. Lo que escriba y lo que consulte el asistente se envía a :provider.",
+    "Back to the chat": "Volver al chat",
+    "Choose a model": "Elegir un modelo",
+    "Drag to change the width": "Arrastre para cambiar el ancho",
+    "Find a model": "Buscar un modelo",
+    "Model: :model. Choose another one": "Modelo: :model. Elegir otro",
+    "No model has this name.": "Ningún modelo tiene ese nombre.",
+    "one:Looked at :count thing|other:Looked at :count things": "one:Se consultó :count elemento|many:Se consultaron :count elementos|other:Se consultaron :count elementos",
+    "Width of the assistant": "Ancho del asistente"
 }

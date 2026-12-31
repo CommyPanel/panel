@@ -45,7 +45,17 @@ export function safeLink(
 }
 
 const INLINE =
-    /(`+)([\s\S]+?)\1(?!`)|!?\[([^\]]*)\]\(\s*<?([^\s)>]*)>?(?:\s+"[^"]*")?\s*\)|\*\*([\s\S]+?)\*\*|(?<![\w*])\*(?![\s*])([^*\n]+?)\*(?![\w*])|(?<!\w)_(?!\s)([^_\n]+?)_(?!\w)|https?:\/\/[^\s<>()"'`]+/;
+    /(`+)([\s\S]+?)\1(?!`)|!?\[([^\]]*)\]\(\s*<?([^\s)>]*)>?(?:\s+"[^"]*")?\s*\)|\*\*([\s\S]+?)\*\*|(?<![\w*])\*(?![\s*])([^*\n]+?)\*(?![\w*])|(?<!\w)_(?!\s)([^_\n]+?)_(?!\w)|https?:\/\/[^\s<>()"'`]+|(?<![\w/.:~-])\/(?:apps|databases|domains|server|settings|users|roles)(?:\/[\w.-]+)*(?![\w/])/;
+
+/** A link cannot hold another one: a label that is an address itself stays text. */
+const withoutLinks = (parts: Inline[]): Inline[] =>
+    parts.flatMap((part) =>
+        part.type === 'link'
+            ? withoutLinks(part.children)
+            : part.type === 'strong' || part.type === 'em'
+              ? [{ ...part, children: withoutLinks(part.children) }]
+              : [part],
+    );
 
 export function parseInline(text: string, depth = 0): Inline[] {
     const out: Inline[] = [];
@@ -69,13 +79,19 @@ export function parseInline(text: string, depth = 0): Inline[] {
             out.push({ type: 'code', text: match[2].trim() || match[2] });
         } else if (match[4] !== undefined) {
             const label = match[3];
-            const link = whole.startsWith('!') ? null : safeLink(match[4]);
+            // Models make up a host for the panel: "[/apps](https://panel.local/apps)" goes where it says.
+            const named = safeLink(label);
+            const link = whole.startsWith('!')
+                ? null
+                : (safeLink(match[4]) ?? (named?.internal ? named : null));
 
             if (link) {
                 out.push({
                     type: 'link',
                     ...link,
-                    children: parseInline(label || match[4], depth + 1),
+                    children: withoutLinks(
+                        parseInline(label || match[4], depth + 1),
+                    ),
                 });
             } else {
                 // The label alone would hide that it was a link, and where to.

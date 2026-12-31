@@ -2221,7 +2221,6 @@
     "Each person sees only their own. They are stored encrypted, apart from the panel's backups.": "Кожен бачить лише свої. Вони зберігаються в зашифрованому вигляді й не входять до резервних копій панелі.",
     "Earlier chats": "Попередні чати",
     "How do I connect a domain to an app?": "Як підключити домен до застосунку?",
-    "Model": "Модель",
     "New chat": "Новий чат",
     "No earlier chats.": "Попередніх чатів немає.",
     "Searched the documentation for “:query”": "Пошук у документації: «:query»",
@@ -2261,5 +2260,13 @@
     "Looked at the names of the variables of :app": "Переглянуто імена змінних :app",
     "Looked at the server": "Переглянуто сервер",
     "That can be names and states of apps, domains, databases and backups, error messages, and how busy the server is, as far as the person asking may see them. Never passwords, keys or the values of variables.": "Це можуть бути імена та стани застосунків, доменів, баз даних і резервних копій, повідомлення про помилки та завантаженість сервера, наскільки їх може бачити той, хто запитує. Ніколи не паролі, ключі чи значення змінних.",
-    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Відповіді можуть бути хибними. Те, що ви пишете і що переглядає асистент, надсилається до :provider."
+    "Answers can be wrong. What you write and what it looks up are sent to :provider.": "Відповіді можуть бути хибними. Те, що ви пишете і що переглядає асистент, надсилається до :provider.",
+    "Back to the chat": "Назад до чату",
+    "Choose a model": "Вибрати модель",
+    "Drag to change the width": "Потягніть, щоб змінити ширину",
+    "Find a model": "Знайти модель",
+    "Model: :model. Choose another one": "Модель: :model. Вибрати іншу",
+    "No model has this name.": "Немає моделі з такою назвою.",
+    "one:Looked at :count thing|other:Looked at :count things": "one:Переглянуто :count джерело|few:Переглянуто :count джерела|many:Переглянуто :count джерел|other:Переглянуто :count джерела",
+    "Width of the assistant": "Ширина асистента"
 }
