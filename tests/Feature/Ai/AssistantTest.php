@@ -1,6 +1,7 @@
 <?php
 
 use App\Ai\AiSettings;
+use App\Ai\AnswerQuestion;
 use App\Ai\AnswerSlots;
 use App\Ai\Assistant;
 use App\Ai\Conversations;
@@ -267,15 +268,52 @@ describe('limits', function () {
         expect(answerText(askIt($model)))->toBe('x');
     });
 
-    it('writes one answer for a person at a time and a few in all', function () {
+    it('lets a new question take the place of an earlier one, but not without end', function () {
+        $model = switchAssistantOn();
+        Assistant::fake(['x']);
+        // As left behind by a process that was killed.
+        $dead = new AnswerSlots;
+        expect($dead->take($this->user))->toBeNull()->and($dead->lost())->toBeFalse();
+
+        expect(answerText(askIt($model)))->toBe('x')->and($dead->lost())->toBeTrue();
+
+        $second = new AnswerSlots;
+        expect($second->take($this->user))->toBeNull();
+        // The one that was replaced ends later, and frees nothing that is not its own.
+        $dead->release();
+        expect($second->lost())->toBeFalse();
+
+        // Its place went with it: the others are still free.
+        $third = new AnswerSlots;
+        expect($third->take($this->user))->toBeNull();
+        for ($i = 1; $i < AnswerSlots::AT_ONCE; $i++) {
+            expect((new AnswerSlots)->take(User::factory()->create()))->toBeNull();
+        }
+
+        expect((new AnswerSlots)->take($this->user))->toBeNull()
+            ->and((new AnswerSlots)->take($this->user))->toContain('still being written');
+    });
+
+    it('stops an answer when its place is taken', function () {
+        $model = switchAssistantOn();
+        Assistant::fake(['one two three four five six']);
+        $slots = new AnswerSlots;
+        $slots->take($this->user);
+        $said = '';
+
+        foreach (app(AnswerQuestion::class)($slots, $this->user, null, 'x', AiProvider::query()->sole(), explode(':', $model, 2)[1]) as $event) {
+            if ($event['type'] === 'text' && $said === '') {
+                (new AnswerSlots)->take($this->user);
+            }
+            $said .= $event['text'] ?? '';
+        }
+
+        expect($said)->not->toContain('six')->and(AiMessage::query()->where('role', 'assistant')->sole()->cut_short)->toBeTrue();
+    });
+
+    it('writes only a few answers at once', function () {
         $model = switchAssistantOn();
         Assistant::fake(['x', 'y']);
-        $running = new AnswerSlots;
-        expect($running->take($this->user))->toBeNull();
-
-        $this->postJson('/assistant/ask', ['question' => 'x', 'model' => $model])->assertStatus(429);
-        $running->release();
-
         $others = [];
         for ($i = 0; $i < AnswerSlots::AT_ONCE; $i++) {
             $others[] = $slot = new AnswerSlots;

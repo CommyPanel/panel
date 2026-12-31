@@ -94,7 +94,7 @@ class AnswerQuestion
                     yield ['type' => 'show', 'step' => $step];
                 }
 
-                if (connection_aborted() === 1) {
+                if (connection_aborted() === 1 || $slots->lost()) {
                     break;
                 }
 
