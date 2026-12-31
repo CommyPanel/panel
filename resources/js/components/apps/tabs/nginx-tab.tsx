@@ -184,6 +184,7 @@ export function NginxTab({ slug, onDirtyChange }: Props) {
         <div className="grid items-start gap-6 xl:grid-cols-3">
             <div className="min-w-0 space-y-6 xl:col-span-2">
                 <Card
+                    data-guide="app.nginx"
                     title={t('Custom nginx directives')}
                     description={t(
                         "Added to this app's generated site, so they stay when you deploy or change domains. Save checks them, lets nginx test the whole configuration and reloads it. Cancel discards your changes.",

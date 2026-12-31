@@ -117,6 +117,7 @@ export function CertificateCard({
 
     return (
         <Card
+            data-guide="app.certificate"
             title={t('HTTPS certificate')}
             actions={
                 badge && (

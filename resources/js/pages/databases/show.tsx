@@ -416,6 +416,7 @@ export default function Show({
             )}
 
             <Card
+                data-guide="database.list"
                 title={t('Databases')}
                 description={t(
                     'Each database has one user that can use it and nothing else on this server.',
@@ -423,7 +424,11 @@ export default function Show({
                 actions={
                     manage &&
                     running && (
-                        <Button size="sm" onClick={() => setAdding(true)}>
+                        <Button
+                            data-guide="database.add"
+                            size="sm"
+                            onClick={() => setAdding(true)}
+                        >
                             <Plus className="size-4" aria-hidden />
                             {t('Add database')}
                         </Button>
@@ -627,6 +632,7 @@ export default function Show({
             )}
 
             <Card
+                data-guide="database.backups"
                 title={t('Backups')}
                 description={t(
                     'Every database is dumped to a file each night at 04:00, and the newest :keep of each are kept on this server. A dump is plain SQL that recreates the database.',

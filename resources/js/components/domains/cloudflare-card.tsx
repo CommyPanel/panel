@@ -46,6 +46,7 @@ export function CloudflareCard({ cloudflare }: Props) {
 
     return (
         <Card
+            data-guide="domains.cloudflare"
             title={t('Wildcard certificates')}
             description={t(
                 'A wildcard domain such as *.example.com needs a certificate that is checked through DNS. Connect Cloudflare and CommyPanel makes and renews it for you.',

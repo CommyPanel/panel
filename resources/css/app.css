@@ -313,3 +313,22 @@ html[data-assistant-resizing] * {
         animation-duration: 1ms !important;
     }
 }
+
+/* What the assistant points to. */
+.guide-ring {
+    box-shadow: 0 0 0 4px
+        color-mix(in oklab, var(--color-primary) 25%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .guide-ring {
+        animation: guide-ring 1.6s ease-in-out infinite;
+    }
+}
+
+@keyframes guide-ring {
+    50% {
+        box-shadow: 0 0 0 9px
+            color-mix(in oklab, var(--color-primary) 10%, transparent);
+    }
+}

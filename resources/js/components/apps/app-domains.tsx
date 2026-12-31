@@ -119,6 +119,7 @@ export function AddAppDomainCard({
 
     return (
         <Card
+            data-guide="app.domains.add"
             title={t('Add a domain')}
             description={t(
                 'Use a domain or subdomain you control, for example app.example.com. Each domain belongs to one app.',

@@ -37,6 +37,7 @@ export function HttpsCard({ https }: Props) {
 
     return (
         <Card
+            data-guide="domains.https"
             title={t('Automatic HTTPS')}
             description={t(
                 "CommyPanel gets free certificates from Let's Encrypt for your connected domains and renews them before they expire.",

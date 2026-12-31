@@ -202,7 +202,11 @@ export function VolumesTab({ app }: { app: AppSettings }) {
                             <RefreshCw className="size-4" aria-hidden />
                             {t('Refresh')}
                         </Button>
-                        <Button size="sm" onClick={() => setAdding(true)}>
+                        <Button
+                            data-guide="app.volumes.add"
+                            size="sm"
+                            onClick={() => setAdding(true)}
+                        >
                             <Plus className="size-4" aria-hidden />
                             {t('Add volume')}
                         </Button>

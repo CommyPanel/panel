@@ -151,7 +151,11 @@ export function EnvCard({ slug, keys }: Props) {
                     ))}
                 </ul>
             )}
-            <form onSubmit={submit} className="space-y-4">
+            <form
+                data-guide="app.env.add"
+                onSubmit={submit}
+                className="space-y-4"
+            >
                 <Input
                     label={t('Name')}
                     placeholder="DATABASE_URL"

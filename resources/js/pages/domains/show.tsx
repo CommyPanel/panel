@@ -110,6 +110,7 @@ export default function Show({
             <div className="grid items-start gap-6 xl:grid-cols-3">
                 <div className="min-w-0 space-y-6 xl:col-span-2">
                     <Card
+                        data-guide="domain.dns"
                         title={t('DNS')}
                         description={
                             domain.last_checked_at

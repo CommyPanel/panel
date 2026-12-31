@@ -86,6 +86,7 @@ export default function Updates({ error, snapshot, checking }: Props) {
     return (
         <ServerLayout active="updates" error={error}>
             <Card
+                data-guide="server.updates"
                 title={t('Updates for nginx, PHP and Docker')}
                 description={t(
                     'CommyPanel only looks. It never installs an update or restarts a service for you.',

@@ -55,7 +55,12 @@ export function AppPower({ app }: { app: AppSettings }) {
 
     if (app.status === 'stopped') {
         return (
-            <Button variant="soft" onClick={() => post('start')} loading={busy}>
+            <Button
+                data-guide="app.power"
+                variant="soft"
+                onClick={() => post('start')}
+                loading={busy}
+            >
                 <Play className="size-4" aria-hidden />
                 {t('Start')}
             </Button>
@@ -67,6 +72,7 @@ export function AppPower({ app }: { app: AppSettings }) {
     return (
         <>
             <Dropdown
+                data-guide="app.power"
                 label={t('Container actions')}
                 triggerClassName="btn-soft"
                 trigger={

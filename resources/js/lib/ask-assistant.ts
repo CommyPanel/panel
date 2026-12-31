@@ -1,12 +1,13 @@
 import AssistantController from '@/actions/App/Http/Controllers/AssistantController';
 import { t } from '@/lib/i18n';
 import { jsonHeaders } from '@/lib/post-json';
-import type { AiLook } from '@/types';
+import type { AiLook, GuideStep } from '@/types';
 
 export type AnswerEvent =
     | { type: 'start'; conversation: { id: string; title: string } }
     | { type: 'text'; text: string }
     | ({ type: 'look' } & AiLook)
+    | { type: 'show'; step: GuideStep }
     | { type: 'error'; message: string; kept: boolean }
     | { type: 'end'; cut_short: boolean };
 

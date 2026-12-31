@@ -173,6 +173,7 @@ function AddressCard({ access }: { access: PanelAccess }) {
 
     return (
         <Card
+            data-guide="server.panel_access"
             title={t('Allowed addresses')}
             description={t(
                 'Only these addresses can open the panel on its domain and the database tools there. Leave the list empty to allow every address.',

@@ -62,6 +62,7 @@ export default function Index({ users }: { users: Row[] }) {
                 actions={
                     can('users.create') && (
                         <Link
+                            data-guide="users.create"
                             href={UserController.create()}
                             className="btn btn-primary"
                         >

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $conversation_id
  * @property 'user'|'assistant' $role
  * @property string $content
- * @property list<array{tool: string, about: string}>|null $looked_at
+ * @property list<array{tool: string, about: string, step?: array{target: string, url: string, label: string, note: string}}>|null $looked_at
  * @property string|null $model
  * @property bool $cut_short
  */

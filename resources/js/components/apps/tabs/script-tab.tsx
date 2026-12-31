@@ -55,6 +55,7 @@ export function ScriptTab({
                 </Alert>
             )}
             <Card
+                data-guide="app.script"
                 title={t('Deployment script')}
                 description={t(
                     'The steps a release runs before it goes live, for example database migrations. Changes apply from the next deployment.',

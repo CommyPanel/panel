@@ -4,6 +4,7 @@ import {
     BookOpen,
     ChevronDown,
     History,
+    MousePointerClick,
     Search,
     Sparkles,
     Square,
@@ -14,6 +15,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import AssistantController from '@/actions/App/Http/Controllers/AssistantController';
+import { GuideHost } from '@/components/assistant/guide-host';
 import { Markdown } from '@/components/assistant/markdown';
 import { ModelPicker } from '@/components/assistant/model-picker';
 import { Overlay } from '@/components/assistant/overlay';
@@ -23,6 +25,7 @@ import { useAssistantOpen } from '@/hooks/use-assistant-open';
 import { useT } from '@/hooks/use-t';
 import { askAssistant } from '@/lib/ask-assistant';
 import { timeAgo } from '@/lib/format';
+import { addStep, startGuide } from '@/lib/guide';
 import { jsonHeaders } from '@/lib/post-json';
 import { cn } from '@/lib/utils';
 import type {
@@ -30,6 +33,7 @@ import type {
     AiConversationRow,
     AiLook,
     AiModelChoice,
+    GuideStep,
 } from '@/types';
 
 const MODEL_KEY = 'commypanel-assistant-model';
@@ -162,6 +166,43 @@ function LookedAt({ looks, working }: { looks: AiLook[]; working: boolean }) {
         </div>
     );
 }
+
+/** The places an answer pointed to, to see them again. */
+function Places({ id, steps }: { id: string; steps: GuideStep[] }) {
+    const { t } = useT();
+
+    return (
+        <ul className="flex flex-wrap gap-2">
+            {steps.map((step, i) => (
+                <li key={i} className="max-w-full min-w-0">
+                    <button
+                        type="button"
+                        className="btn max-w-full btn-soft btn-xs btn-primary"
+                        aria-label={t('Show :name on the page', {
+                            name: step.label,
+                        })}
+                        title={t('Show it on the page')}
+                        onClick={() => startGuide(id, steps, i)}
+                    >
+                        <MousePointerClick
+                            className="size-3.5 shrink-0"
+                            aria-hidden
+                        />
+                        <span className="truncate">
+                            {steps.length > 1
+                                ? `${i + 1}. ${step.label}`
+                                : step.label}
+                        </span>
+                    </button>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+const lookups = (m: AiChatMessage) => m.looked_at.filter((l) => !l.step);
+const places = (m: AiChatMessage) =>
+    m.looked_at.flatMap((l) => (l.step ? [l.step] : []));
 
 function Chat({ onClose }: { onClose: () => void }) {
     const { t } = useT();
@@ -359,6 +400,19 @@ function Chat({ onClose }: { onClose: () => void }) {
                                 { tool: event.tool, about: event.about },
                             ],
                         }));
+                    } else if (event.type === 'show') {
+                        change((m) => ({
+                            ...m,
+                            looked_at: [
+                                ...m.looked_at,
+                                {
+                                    tool: 'show',
+                                    about: event.step.label,
+                                    step: event.step,
+                                },
+                            ],
+                        }));
+                        addStep(answerId, event.step);
                     } else if (event.type === 'error') {
                         setProblem(event.message);
 
@@ -441,6 +495,7 @@ function Chat({ onClose }: { onClose: () => void }) {
         t('How do I connect a domain to an app?'),
         t('Is everything on this server all right?'),
         t('Did any deployment fail lately, and why?'),
+        t('Show me where to turn on two-factor authentication.'),
     ];
 
     return (
@@ -501,7 +556,7 @@ function Chat({ onClose }: { onClose: () => void }) {
                         <div className="space-y-4">
                             <p className="text-sm text-base-content/70">
                                 {t(
-                                    'Ask how something works, or what is going on here. It sees what you may see, except logs, files and secrets, and cannot change anything.',
+                                    'Ask how something works, what is going on here, or where to find something: it can take you there. It sees what you may see, except logs, files and secrets, and cannot change anything.',
                                 )}
                             </p>
                             <ul className="space-y-2">
@@ -535,9 +590,9 @@ function Chat({ onClose }: { onClose: () => void }) {
                                 <span className="sr-only">
                                     {t('Assistant:')}
                                 </span>
-                                {m.looked_at.length > 0 && (
+                                {lookups(m).length > 0 && (
                                     <LookedAt
-                                        looks={m.looked_at}
+                                        looks={lookups(m)}
                                         working={
                                             busy &&
                                             m === last &&
@@ -547,6 +602,12 @@ function Chat({ onClose }: { onClose: () => void }) {
                                 )}
                                 {m.content !== '' && (
                                     <Markdown text={m.content} />
+                                )}
+                                {places(m).length > 0 && (
+                                    <Places
+                                        id={String(m.id)}
+                                        steps={places(m)}
+                                    />
                                 )}
                                 {busy && m === last && m.content === '' && (
                                     <span
@@ -747,18 +808,21 @@ export function AssistantHost() {
     };
 
     return (
-        <aside
-            id="assistant"
-            aria-label={t('Assistant')}
-            hidden={!open}
-            onKeyDown={(event) => event.key === 'Escape' && close()}
-            className={cn(
-                'fixed inset-y-0 right-0 z-30 w-full flex-col border-l border-base-300 bg-base-100 shadow-xl sm:w-(--assistant-width) xl:shadow-none',
-                open ? 'flex' : 'hidden',
-            )}
-        >
-            <ResizeHandle />
-            <Chat key={userId} onClose={close} />
-        </aside>
+        <>
+            <aside
+                id="assistant"
+                aria-label={t('Assistant')}
+                hidden={!open}
+                onKeyDown={(event) => event.key === 'Escape' && close()}
+                className={cn(
+                    'fixed inset-y-0 right-0 z-30 w-full flex-col border-l border-base-300 bg-base-100 shadow-xl sm:w-(--assistant-width) xl:shadow-none',
+                    open ? 'flex' : 'hidden',
+                )}
+            >
+                <ResizeHandle />
+                <Chat key={userId} onClose={close} />
+            </aside>
+            <GuideHost />
+        </>
     );
 }

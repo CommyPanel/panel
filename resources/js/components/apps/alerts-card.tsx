@@ -12,6 +12,7 @@ export function AlertsCard({ app }: { app: AppSettings }) {
 
     return (
         <Card
+            data-guide="app.alerts"
             title={t('Alerts')}
             description={t(
                 'Alerts about the server itself (disk, backups, the panel certificate) are not affected by this switch.',

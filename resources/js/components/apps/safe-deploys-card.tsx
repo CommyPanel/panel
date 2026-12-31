@@ -135,6 +135,7 @@ export function SafeDeploysCard({
 
     return (
         <Card
+            data-guide="app.safe_deploys"
             title={t('Safe deployments')}
             description={t(
                 'Keep a bad release from hurting your visitors: CommyPanel watches each new release and can roll it out gradually.',

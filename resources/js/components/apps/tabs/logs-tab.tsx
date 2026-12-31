@@ -179,6 +179,7 @@ export function LogsTab({ app }: { app: AppSettings }) {
     if (live === false) {
         return (
             <Card
+                data-guide="app.logs"
                 title={t('Logs')}
                 description={t('The output of the running container.')}
             >
@@ -196,6 +197,7 @@ export function LogsTab({ app }: { app: AppSettings }) {
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions
         <div onKeyDown={onKeyDown}>
             <Card
+                data-guide="app.logs"
                 title={t('Logs')}
                 description={t(
                     'What the running container printed, newest at the bottom. Apps can print secrets into their logs, so downloads are recorded in the audit log.',

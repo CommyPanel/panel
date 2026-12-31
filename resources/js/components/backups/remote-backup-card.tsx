@@ -70,6 +70,7 @@ export function RemoteBackupCard({
 
     return (
         <Card
+            data-guide="backups.remote"
             title={t('Copy to another place (S3)')}
             description={t(
                 "A backup on this server's disk is lost with the disk. Each new backup can be copied to any S3-compatible storage: Hetzner Object Storage, Cloudflare R2, Backblaze B2, Wasabi, MinIO or Amazon S3.",

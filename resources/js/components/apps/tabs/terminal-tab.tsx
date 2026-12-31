@@ -218,6 +218,7 @@ export function TerminalTab({ app }: { app: AppSettings }) {
     if (!running) {
         return (
             <Card
+                data-guide="app.terminal"
                 title={t('Terminal')}
                 description={t('A shell inside the running container.')}
             >
@@ -235,6 +236,7 @@ export function TerminalTab({ app }: { app: AppSettings }) {
     return (
         <div className="space-y-6">
             <Card
+                data-guide="app.terminal"
                 title={t('Terminal')}
                 description={t(
                     'A shell inside the running container, as the user the app runs as and with its environment variables.',

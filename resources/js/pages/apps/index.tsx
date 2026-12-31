@@ -18,7 +18,11 @@ export default function Index({ apps }: Props) {
     const { t } = useT();
     const can = useCan();
     const newApp = can('apps.create') && (
-        <Link href={AppController.create()} className="btn btn-primary">
+        <Link
+            data-guide="apps.create"
+            href={AppController.create()}
+            className="btn btn-primary"
+        >
             <Plus className="size-4" aria-hidden />
             {t('New app')}
         </Link>

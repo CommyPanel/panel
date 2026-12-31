@@ -127,6 +127,7 @@ export function ServerAddressCard({ server }: { server: ServerAddress }) {
 
     return (
         <Card
+            data-guide="domains.server_address"
             title={t('Server address')}
             description={t('Your domains must point at these addresses.')}
         >

@@ -41,7 +41,11 @@ export function PendingChanges({ slug }: { slug: string }) {
                     )}
                 </span>
                 {can('apps.deploy') && (
-                    <Button size="sm" onClick={() => setAsking(true)}>
+                    <Button
+                        data-guide="app.apply_changes"
+                        size="sm"
+                        onClick={() => setAsking(true)}
+                    >
                         <RefreshCw className="size-4" aria-hidden />
                         {t('Apply changes')}
                     </Button>

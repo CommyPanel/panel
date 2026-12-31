@@ -56,7 +56,7 @@ export function DeploymentsTab({ app, deployments }: Props) {
     return (
         <div className="space-y-6">
             <Overview app={app} />
-            <Card title={t('Deployments')} flush>
+            <Card data-guide="app.deployments" title={t('Deployments')} flush>
                 {deployments.length === 0 ? (
                     <p className="p-5 text-sm text-base-content/70 sm:p-6">
                         {t(

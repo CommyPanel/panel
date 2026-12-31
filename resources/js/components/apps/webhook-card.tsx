@@ -72,6 +72,7 @@ function GitHubAutoDeploy({
 
     return (
         <Card
+            data-guide="app.deploy_on_push"
             title={t('Deploy on push')}
             description={t(
                 'Deploy automatically when the branch is pushed on GitHub. GitHub signs every call; anything else is refused.',
@@ -154,6 +155,7 @@ export function WebhookCard({
 
     return (
         <Card
+            data-guide="app.deploy_on_push"
             title={t('Deploy on push')}
             description={t(
                 'Deploy automatically when the branch is pushed. The Git host signs every call with the secret; anything else is refused.',

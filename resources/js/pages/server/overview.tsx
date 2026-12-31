@@ -117,6 +117,7 @@ export default function Overview({ error, host, volumes, updates }: Props) {
                             </dl>
                         </Card>
                         <Card
+                            data-guide="server.disk"
                             title={t('Disk')}
                             description={t(
                                 "Everything CommyPanel keeps (apps' volumes, database servers, backups, images) shares this disk.",

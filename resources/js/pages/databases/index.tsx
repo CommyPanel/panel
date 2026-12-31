@@ -31,7 +31,10 @@ export default function Index({ servers, engines }: Props) {
                 )}
                 actions={
                     can('databases.manage') && (
-                        <Button onClick={() => setAdding(true)}>
+                        <Button
+                            data-guide="databases.add_server"
+                            onClick={() => setAdding(true)}
+                        >
                             <Plus className="size-4" aria-hidden />
                             {t('Add server')}
                         </Button>

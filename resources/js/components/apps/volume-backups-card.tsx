@@ -172,6 +172,7 @@ export function VolumeBackupsCard({
     return (
         <>
             <Card
+                data-guide="app.volumes.backups"
                 title={t('Backups')}
                 description={t(
                     'A volume is saved as one compressed archive on this server. The newest :keep of each are kept.',

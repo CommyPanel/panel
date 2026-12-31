@@ -390,6 +390,7 @@ export default function Notifications({
                         )}
                         actions={
                             <Button
+                                data-guide="notifications.add"
                                 onClick={() => setEditing('new')}
                                 disabled={full}
                             >

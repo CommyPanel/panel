@@ -51,6 +51,7 @@ export default function Index({ roles, total_permissions }: Props) {
                 actions={
                     can('roles.manage') && (
                         <Link
+                            data-guide="roles.create"
                             href={RoleController.create()}
                             className="btn btn-primary"
                         >

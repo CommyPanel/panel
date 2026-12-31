@@ -14,7 +14,7 @@ export function UsageTab({ app }: { app: AppSettings }) {
     const live = app.status === 'running' || app.status === 'stopped';
 
     return (
-        <div className="space-y-6">
+        <div data-guide="app.usage" className="space-y-6">
             {live ? (
                 <AppUsageCard
                     slug={app.slug}

@@ -348,6 +348,7 @@ function SettingsCard({
 
     return (
         <Card
+            data-guide="assistant.limits"
             title={t('Use and limits')}
             description={t('Used this month: :tokens tokens', {
                 tokens: formatNumber(used),
@@ -492,6 +493,7 @@ export default function Assistant({
             <div className="grid items-start gap-6 xl:grid-cols-3">
                 <div className="min-w-0 space-y-6 xl:col-span-2">
                     <Card
+                        data-guide="assistant.providers"
                         title={t('Providers')}
                         description={t(
                             'Keys are stored encrypted on this server and never shown again.',

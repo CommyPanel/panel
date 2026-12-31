@@ -30,6 +30,7 @@ function ImportCard({ slug }: { slug: string }) {
 
     return (
         <Card
+            data-guide="app.env.import"
             title={t('Paste a .env file')}
             description={t(
                 'Adds every KEY=value line and overwrites variables with the same name. Existing variables not listed here are kept.',

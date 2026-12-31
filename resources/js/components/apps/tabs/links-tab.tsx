@@ -327,6 +327,7 @@ export function LinksTab({ app }: { app: AppSettings }) {
                 actions={
                     <div className="flex flex-wrap gap-2">
                         <Button
+                            data-guide="app.links.database"
                             size="sm"
                             onClick={() => setAddingDatabase(true)}
                             disabled={data.available_databases.length === 0}
@@ -335,6 +336,7 @@ export function LinksTab({ app }: { app: AppSettings }) {
                             {t('Link a database')}
                         </Button>
                         <Button
+                            data-guide="app.links.app"
                             size="sm"
                             variant="soft"
                             onClick={() => setAddingApp(true)}

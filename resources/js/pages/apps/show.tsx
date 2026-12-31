@@ -408,7 +408,7 @@ export default function Show({
                         </Link>
                         {can('apps.control') && <AppPower app={app} />}
                         {can('apps.deploy') && (
-                            <div className="flex">
+                            <div data-guide="app.deploy" className="flex">
                                 <Button
                                     className="rounded-r-none"
                                     onClick={() => deploy()}

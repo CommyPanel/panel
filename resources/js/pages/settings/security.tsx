@@ -49,6 +49,7 @@ function PasswordCard() {
 
     return (
         <Card
+            data-guide="account.password"
             title={t('Password')}
             description={t('Use a long, unique password.')}
         >
@@ -224,6 +225,7 @@ function SessionsCard({
 
     return (
         <Card
+            data-guide="account.sessions"
             title={t('Active sessions')}
             description={t(
                 'Where you are signed in right now. Sign out any browser you do not recognise, and change your password if something looks wrong.',
@@ -292,6 +294,7 @@ export default function Security({
             />
             <div className="grid items-start gap-6 xl:grid-cols-2">
                 <Card
+                    data-guide="account.two_factor"
                     title={t('Two-factor authentication')}
                     description={t(
                         'Adds a second step to every login. Strongly recommended: this panel controls your server.',

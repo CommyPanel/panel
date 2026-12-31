@@ -2,6 +2,7 @@
 
 namespace App\Ai;
 
+use App\Ai\Guide\Guide;
 use App\Ai\Tools\AppHealth;
 use App\Ai\Tools\ListApps;
 use App\Ai\Tools\ListBackups;
@@ -11,6 +12,7 @@ use App\Ai\Tools\PanelTool;
 use App\Ai\Tools\SearchDocs;
 use App\Ai\Tools\ServerState;
 use App\Ai\Tools\ShowApp;
+use App\Ai\Tools\ShowPlace;
 use App\Ai\Tools\VariableNames;
 use App\Auth\Permissions;
 use App\Models\User;
@@ -25,10 +27,13 @@ class Toolbox
         ListDomains::class, ListDatabases::class, ServerState::class, ListBackups::class,
     ];
 
+    /** @param Guide $guide takes the places the assistant points to */
+    public function __construct(private readonly Guide $guide = new Guide) {}
+
     /** @return list<Tool> */
     public function for(User $user): array
     {
-        $tools = [app(SearchDocs::class)];
+        $tools = [app(SearchDocs::class), new ShowPlace($user, $this->guide)];
 
         foreach (self::PANEL as $tool) {
             if ($user->can($tool::permission())) {

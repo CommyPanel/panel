@@ -2,6 +2,7 @@
 
 namespace App\Ai;
 
+use App\Ai\Guide\Guide;
 use App\Models\AiConversation;
 use App\Models\AiProvider;
 use App\Models\User;
@@ -58,7 +59,8 @@ class AnswerQuestion
             yield ['type' => 'start', 'conversation' => ['id' => $conversation->id, 'title' => $conversation->title]];
 
             $until = microtime(true) + self::SECONDS;
-            $assistant = new Assistant($user, $history, $provider->kind, $page);
+            $guide = new Guide;
+            $assistant = new Assistant($user, $history, $provider->kind, $page, new Toolbox($guide));
             $sent += mb_strlen($assistant->instructions()) + array_sum(array_map(fn ($m) => mb_strlen((string) $m->content), $history));
             $newParagraph = false;
 
@@ -70,6 +72,9 @@ class AnswerQuestion
                     $text .= $delta;
 
                     yield ['type' => 'text', 'text' => $delta];
+                } elseif ($event instanceof ToolCall && $event->toolCall->name === 'show') {
+                    // Told once it is known where to, below: it can be refused.
+                    $newParagraph = true;
                 } elseif ($event instanceof ToolCall) {
                     $look = ['tool' => $event->toolCall->name, 'about' => $this->about($event->toolCall->arguments)];
                     $lookedAt[] = $look;
@@ -83,6 +88,12 @@ class AnswerQuestion
                     $finished = $event->reason !== 'length';
                 }
 
+                foreach ($guide->take() as $step) {
+                    $lookedAt[] = ['tool' => 'show', 'about' => $step['label'], 'step' => $step];
+
+                    yield ['type' => 'show', 'step' => $step];
+                }
+
                 if (connection_aborted() === 1) {
                     break;
                 }
@@ -92,6 +103,13 @@ class AnswerQuestion
 
                     break;
                 }
+            }
+
+            // Some models point and say nothing more: then the notes are the answer.
+            if ($text === '' && $problem === null && ($notes = array_filter(array_column(array_column($lookedAt, 'step'), 'note'))) !== []) {
+                $text = implode("\n\n", $notes);
+
+                yield ['type' => 'text', 'text' => $text];
             }
 
             if ($text === '' && $problem === null) {

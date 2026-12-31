@@ -183,6 +183,7 @@ function PanelCard({ panel }: { panel: PanelSummary }) {
 
     return (
         <Card
+            data-guide="domains.panel"
             title={t('Panel domain')}
             description={t('The address CommyPanel itself is served on.')}
             actions={

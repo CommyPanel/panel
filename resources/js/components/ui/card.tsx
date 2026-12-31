@@ -10,6 +10,8 @@ type Props = {
     className?: string;
     /** Remove the body padding, e.g. for a table that spans the card. */
     flush?: boolean;
+    /** Its name for the assistant, which can point to it (App\Ai\Guide\Targets). */
+    'data-guide'?: string;
 };
 
 export function Card({
@@ -19,12 +21,14 @@ export function Card({
     children,
     className,
     flush = false,
+    'data-guide': guide,
 }: Props) {
     const hasBody =
         children !== undefined && children !== null && children !== false;
 
     return (
         <section
+            data-guide={guide}
             className={cn(
                 'w-full min-w-0 overflow-hidden rounded-box border border-base-300 bg-base-100',
                 className,

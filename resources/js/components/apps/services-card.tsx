@@ -155,6 +155,7 @@ export function ServicesCard({
 
     return (
         <Card
+            data-guide="app.services"
             title={variant === 'page' ? t('Services') : undefined}
             description={
                 variant === 'page'

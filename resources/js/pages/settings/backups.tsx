@@ -69,7 +69,11 @@ export default function Backups({ backups, keep, folder, remote }: Props) {
                 )}
                 actions={
                     manage && (
-                        <Button onClick={backUp} loading={busy}>
+                        <Button
+                            data-guide="backups.create"
+                            onClick={backUp}
+                            loading={busy}
+                        >
                             <DatabaseBackup className="size-4" aria-hidden />
                             {t('Back up now')}
                         </Button>

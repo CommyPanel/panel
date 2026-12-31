@@ -28,6 +28,7 @@ export default function Appearance() {
             />
             <div className="space-y-6">
                 <Card
+                    data-guide="account.language"
                     title={t('Language')}
                     description={t(
                         'The language of the panel for your account. Other people choose their own.',
@@ -36,6 +37,7 @@ export default function Appearance() {
                     <LanguageSelect value={value} onChange={change} />
                 </Card>
                 <Card
+                    data-guide="account.theme"
                     title={t('Theme')}
                     description={t('The choice is remembered in this browser.')}
                 >

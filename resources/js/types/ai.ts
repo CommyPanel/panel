@@ -32,7 +32,16 @@ export type AiSettings = {
     keep_days: number;
 };
 
-export type AiLook = { tool: string; about: string };
+/** A place the assistant points to. The server makes the address; the note is the model's. */
+export type GuideStep = {
+    /** The `data-guide` of the element. */
+    target: string;
+    url: string;
+    label: string;
+    note: string;
+};
+
+export type AiLook = { tool: string; about: string; step?: GuideStep };
 
 export type AiChatMessage = {
     id: number | string;

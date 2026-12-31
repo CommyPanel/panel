@@ -125,7 +125,7 @@ export default function Deployment({ app, deployment, safe }: Props) {
 
             <div className="grid items-start gap-6 xl:grid-cols-3">
                 <div className="min-w-0 xl:col-span-2">
-                    <Card title={t('Log')}>
+                    <Card data-guide="app.deployment_log" title={t('Log')}>
                         <pre
                             ref={logRef}
                             aria-live="polite"

@@ -11,6 +11,7 @@ type Props = {
     className?: string;
     /** Button style of the trigger; a small text button by default. */
     triggerClassName?: string;
+    'data-guide'?: string;
 };
 
 /**
@@ -24,6 +25,7 @@ export function Dropdown({
     align = 'end',
     className,
     triggerClassName = 'btn-text btn-sm',
+    'data-guide': guide,
 }: Props) {
     const [open, setOpen] = useState(false);
     const root = useRef<HTMLDivElement>(null);
@@ -53,7 +55,11 @@ export function Dropdown({
     }, [open]);
 
     return (
-        <div ref={root} className={cn('relative', className)}>
+        <div
+            ref={root}
+            data-guide={guide}
+            className={cn('relative', className)}
+        >
             <button
                 ref={button}
                 type="button"

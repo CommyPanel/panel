@@ -103,7 +103,7 @@ describe('what a person may not see', function () {
     it('is neither offered nor answered', function (string $permission, array $tools) {
         $user = allowedOnly(Permissions::AI_USE, $permission);
 
-        expect(offered($user))->toBe(['search_docs', ...$tools]);
+        expect(offered($user))->toBe(['search_docs', 'show', ...$tools]);
 
         foreach (array_diff(EVERY_TOOL, $tools) as $tool) {
             expect(look($user, $tool, ['app' => 'shop']))->toBe('The person is not allowed to see this.');
@@ -120,7 +120,7 @@ describe('what a person may not see', function () {
 
     it('ends when the permission is taken away', function () {
         $user = allowedOnly(Permissions::APPS_VIEW);
-        $tool = (new Toolbox)->for($user)[1];
+        $tool = (new Toolbox)->for($user)[2];
         expect($tool)->toBeInstanceOf(PanelTool::class)->and($tool->handle(new Request))->toContain('shop');
 
         $user->revokePermissionTo(Permissions::APPS_VIEW);

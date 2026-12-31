@@ -145,6 +145,7 @@ export function EnvEditorCard({
 
     return (
         <Card
+            data-guide="app.env.add"
             title={t('Environment (.env)')}
             description={t(
                 'The variables of this app as one .env file: comments and order are kept. The values are secrets, so they are shown only after you confirm your password, and that is recorded in the audit log. Changes reach the running app when you apply them (a button appears on the app) or deploy. PORT is set for you.',

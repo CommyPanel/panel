@@ -28,6 +28,7 @@ export function UploadSourceCard({ slug }: { slug: string }) {
 
     return (
         <Card
+            data-guide="app.source"
             title={t('Project files')}
             description={t(
                 'This app runs the project you uploaded. Upload a .zip or .tar.gz to replace it, then press Deploy.',

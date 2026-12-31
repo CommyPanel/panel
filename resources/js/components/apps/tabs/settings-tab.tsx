@@ -74,6 +74,7 @@ export function SettingsTab({
                         </Card>
                     ) : (
                         <Card
+                            data-guide="app.source"
                             title={t('Source')}
                             description={t('Where the code comes from.')}
                         >
@@ -81,6 +82,7 @@ export function SettingsTab({
                         </Card>
                     )}
                     <Card
+                        data-guide="app.runtime"
                         title={t('Runtime')}
                         description={t(
                             'How the app runs. Changes apply from the next deployment.',
