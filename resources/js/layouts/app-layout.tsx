@@ -18,6 +18,7 @@ import {
     ScrollText,
     Server,
     ShieldCheck,
+    Sparkles,
     UserCog,
     Users,
     X,
@@ -147,6 +148,12 @@ const navigation = (
                 label: t('GitHub'),
                 icon: GitBranch,
                 permission: 'github.manage',
+            },
+            {
+                href: '/settings/assistant',
+                label: t('Assistant'),
+                icon: Sparkles,
+                permission: 'ai.manage',
             },
             {
                 href: '/settings/notifications',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Auth\Permissions;
+use App\Http\Controllers\AiSettingsController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AppAlertsController;
 use App\Http\Controllers\AppAutoDeployController;
@@ -362,6 +363,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings/github/installed', [GitHubController::class, 'installed'])->middleware('throttle:10,1')->name('settings.github.installed');
         Route::post('/settings/github/refresh', [GitHubController::class, 'refresh'])->middleware('throttle:10,1')->name('settings.github.refresh');
         Route::delete('/settings/github', [GitHubController::class, 'destroy'])->middleware('password.confirm')->name('settings.github.destroy');
+    });
+
+    Route::middleware('can:'.Permissions::AI_MANAGE)->group(function () {
+        Route::get('/settings/assistant', [AiSettingsController::class, 'index'])->name('settings.assistant');
+        Route::put('/settings/assistant', [AiSettingsController::class, 'update'])->middleware('password.confirm')->name('settings.assistant.update');
+        Route::post('/settings/assistant/providers', [AiSettingsController::class, 'store'])->middleware(['password.confirm', 'throttle:10,1'])->name('settings.assistant.providers.store');
+        Route::put('/settings/assistant/providers/{aiProvider}', [AiSettingsController::class, 'updateProvider'])->middleware(['password.confirm', 'throttle:10,1'])->whereNumber('aiProvider')->name('settings.assistant.providers.update');
+        Route::post('/settings/assistant/providers/{aiProvider}/refresh', [AiSettingsController::class, 'refresh'])->middleware('throttle:10,1')->whereNumber('aiProvider')->name('settings.assistant.providers.refresh');
+        Route::put('/settings/assistant/providers/{aiProvider}/models', [AiSettingsController::class, 'models'])->middleware('password.confirm')->whereNumber('aiProvider')->name('settings.assistant.providers.models');
+        Route::delete('/settings/assistant/providers/{aiProvider}', [AiSettingsController::class, 'destroy'])->middleware('password.confirm')->whereNumber('aiProvider')->name('settings.assistant.providers.destroy');
     });
 
     Route::middleware('can:'.Permissions::NOTIFICATIONS_MANAGE)->group(function () {

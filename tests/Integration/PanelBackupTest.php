@@ -166,7 +166,8 @@ it('is done by the backup command, and restored by the restore command only when
 });
 
 it('brings a backup from an earlier release up to the current schema', function () {
-    Artisan::call('migrate:rollback', ['--database' => 'main', '--step' => 1, '--force' => true]);
+    Schema::connection('main')->dropColumns('deployments', ['fresh_build']);
+    DB::connection('main')->table('migrations')->where('migration', 'like', '%add_fresh_build_to_deployments')->delete();
     expect(Schema::connection('main')->hasColumn('deployments', 'fresh_build'))->toBeFalse();
     $name = $this->backups->create()['name'];
     Artisan::call('migrate', ['--database' => 'main', '--force' => true]);
