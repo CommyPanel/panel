@@ -115,6 +115,17 @@ function LookText({ look: { tool, about } }: { look: AiLook }) {
             });
         case 'read_app_log':
             return t('Read the log of :app', { app: about });
+        case 'list_code':
+            return t('Looked at the files in the code of :app', { app: about });
+        case 'search_code':
+            return t('Searched the code for “:text”', { text: about });
+        case 'list_volume_files':
+            return t('Looked at the files in the volumes of :app', {
+                app: about,
+            });
+        case 'read_code':
+        case 'read_volume_file':
+            return t('Read the file :file', { file: about });
         default:
             return tool;
     }

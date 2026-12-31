@@ -25,7 +25,7 @@ class ReadBuildLog extends LogTool
         return [...parent::schema($schema), 'deployment' => $schema->integer()->description('The number of the deployment. The newest one without it.')];
     }
 
-    protected function readLog(App $app, Request $request): array
+    protected function readAllowed(App $app, Request $request): array
     {
         $number = $request->integer('deployment');
         $deployment = $app->deployments()->when($number > 0, fn ($q) => $q->where('number', $number))->latest('number')->first();

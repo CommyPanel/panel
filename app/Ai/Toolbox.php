@@ -6,11 +6,16 @@ use App\Ai\Guide\Guide;
 use App\Ai\Tools\AppHealth;
 use App\Ai\Tools\ListApps;
 use App\Ai\Tools\ListBackups;
+use App\Ai\Tools\ListCode;
 use App\Ai\Tools\ListDatabases;
 use App\Ai\Tools\ListDomains;
+use App\Ai\Tools\ListVolumeFiles;
 use App\Ai\Tools\PanelTool;
 use App\Ai\Tools\ReadAppLog;
 use App\Ai\Tools\ReadBuildLog;
+use App\Ai\Tools\ReadCode;
+use App\Ai\Tools\ReadVolumeFile;
+use App\Ai\Tools\SearchCode;
 use App\Ai\Tools\SearchDocs;
 use App\Ai\Tools\ServerState;
 use App\Ai\Tools\ShowApp;
@@ -28,7 +33,11 @@ class Toolbox
         ListApps::class, ShowApp::class, AppHealth::class, VariableNames::class,
         ListDomains::class, ListDatabases::class, ServerState::class, ListBackups::class,
         ReadBuildLog::class, ReadAppLog::class,
+        ListCode::class, SearchCode::class, ReadCode::class, ListVolumeFiles::class, ReadVolumeFile::class,
     ];
+
+    /** What these did is told once it is done: they can be refused, or ask first. */
+    public const TOLD_AFTER = ['show', 'read_build_log', 'read_app_log', 'list_code', 'search_code', 'read_code', 'list_volume_files', 'read_volume_file'];
 
     /**
      * @param  Guide  $guide  takes the places the assistant points to

@@ -2,6 +2,7 @@
 
 namespace App\Deploy;
 
+use App\Ai\Files\AppCode;
 use App\Backups\VolumeBackups;
 use App\Databases\AppLinks;
 use App\Deploy\Source\UploadStorage;
@@ -15,7 +16,7 @@ use App\Models\DatabaseServer;
  */
 class DestroyApp
 {
-    public function __construct(private readonly HostDriver $host, private readonly UploadStorage $uploads, private readonly AppLinks $links, private readonly VolumeBackups $volumeBackups, private readonly ReleaseProcesses $processes) {}
+    public function __construct(private readonly HostDriver $host, private readonly UploadStorage $uploads, private readonly AppLinks $links, private readonly VolumeBackups $volumeBackups, private readonly ReleaseProcesses $processes, private readonly AppCode $code) {}
 
     /**
      * Deleting an app deletes the files of its volumes, so a locked volume
@@ -105,6 +106,7 @@ class DestroyApp
         DatabaseServer::query()->where('dedicated_app_id', $app->id)->update(['dedicated_app_id' => null]);
 
         $this->uploads->delete($app);
+        $this->code->forget($app);
         $app->delete();
 
         return $problems;

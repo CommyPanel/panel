@@ -657,7 +657,7 @@ export default function Assistant({
                             </li>
                             <li>
                                 {t(
-                                    'A log is read only after the person says yes, once or for one chat. Passwords and keys that are recognised are hidden first, but a log can hold other private data. Each time is in the audit log.',
+                                    'Logs, code and files in volumes are read only after the person says yes, once or for one chat. Passwords and keys that are recognised are hidden first, but there can be other private data in them. Each time is in the audit log.',
                                 )}
                             </li>
                             <li>

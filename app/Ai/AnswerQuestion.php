@@ -74,7 +74,7 @@ class AnswerQuestion
                     $text .= $delta;
 
                     yield ['type' => 'text', 'text' => $delta];
-                } elseif ($event instanceof ToolCall && in_array($event->toolCall->name, ['show', 'read_build_log', 'read_app_log'], true)) {
+                } elseif ($event instanceof ToolCall && in_array($event->toolCall->name, Toolbox::TOLD_AFTER, true)) {
                     // Told once it is done, below: it can be refused.
                     $newParagraph = true;
                 } elseif ($event instanceof ToolCall) {

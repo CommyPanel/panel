@@ -17,7 +17,12 @@ enum Decision: string
      */
     public function told(array $ask): string
     {
-        $what = ($ask['kind'] === Consent::BUILD_LOG ? "the build log of deployment {$ask['number']}" : 'the log').' of the app "'.$ask['app'].'"';
+        $what = match ($ask['kind']) {
+            Consent::BUILD_LOG => "the build log of deployment {$ask['number']}",
+            Consent::CODE => 'the code',
+            Consent::VOLUME_FILES => 'the files in the volumes',
+            default => 'the log',
+        }.' of the app "'.$ask['app'].'"';
 
         return $this === self::No
             ? "(From the panel, not written by the person: they did not allow reading {$what}. Go on with their question without it, in their language, and say what you could not check.)"

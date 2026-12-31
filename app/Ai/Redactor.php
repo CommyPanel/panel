@@ -21,15 +21,20 @@ class Redactor
 
     public function __construct(private readonly AppLinks $links) {}
 
-    public function clean(string $text, App $app): string
+    /** @var array<int, array<string, string>> */
+    private array $known = [];
+
+    /** @param bool $code whether it is program code, where a word after "token =" is a name and not the token */
+    public function clean(string $text, App $app, bool $code = false): string
     {
-        return $this->patterns(strtr($text, $this->known($app)));
+        return $this->patterns(strtr($text, $this->known[$app->id] ??= $this->known($app)), $code);
     }
 
     /** What looks like a secret, whoever it belongs to. */
-    public function patterns(string $text): string
+    public function patterns(string $text, bool $code = false): string
     {
         $hidden = '[hidden]';
+        $name = '[\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|credential)[\w-]*';
 
         // Nothing is given when it cannot be cleaned.
         return preg_replace(
@@ -45,10 +50,13 @@ class Redactor
                 '#(?<=://)([^\s:/@"\']*):[^\s/@"\']+@#',
                 '/\b(bearer|basic)\s+[\w.~+\/=-]{16,}/i',
                 // password=..., "api_key": "...", --token ...
-                '/((?<![\w-])(?:[\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|credential)[\w-]*)["\']?\s*(?:=>|[:=])\s*)(?:"[^"\n]+"|\'[^\'\n]+\'|[^\s"\',;&)}\]]{4,})/i',
+                $code
+                    // Only what is written out: "...", or password=... inside a text such as a connection string.
+                    ? '/((?<![\w-])'.$name.'["\']?\]?\s*(?::=|=>|={1,3}|:)\s*)(?:"[^"\n]+"|\'[^\'\n]+\'|`[^`\n]+`)|((?<=[;?&"\'`]|\w )'.$name.'=)[^\s"\'`;&{}$()<>=]{4,}/i'
+                    : '/((?<![\w-])'.$name.'["\']?\s*(?:=>|[:=])\s*)(?:"[^"\n]+"|\'[^\'\n]+\'|[^\s"\',;&)}\]]{4,})/i',
                 '/((?<![\w-])--[\w-]*(?:password|secret|token|key)[ =])\S{4,}/i',
             ],
-            [$hidden, $hidden, $hidden, $hidden, $hidden, $hidden, '$1:'.$hidden.'@', '$1 '.$hidden, '$1'.$hidden, '$1'.$hidden],
+            [$hidden, $hidden, $hidden, $hidden, $hidden, $hidden, '$1:'.$hidden.'@', '$1 '.$hidden, $code ? '$1$2'.$hidden : '$1'.$hidden, '$1'.$hidden],
             $text,
         ) ?? $hidden;
     }

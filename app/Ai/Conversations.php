@@ -82,7 +82,7 @@ class Conversations
     /** An answer can be nothing but the question whether it may read something. */
     private function said(AiMessage $message): string
     {
-        return $message->content === '' && $message->ask() !== null ? '(Asked to read a log.)' : $message->content;
+        return $message->content === '' && $message->ask() !== null ? '(Asked whether it may read something.)' : $message->content;
     }
 
     /**

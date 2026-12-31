@@ -25,5 +25,7 @@ Schedule::command('commypanel:monitor')->everyMinute()->withoutOverlapping();
 
 Schedule::command('commypanel:prune-conversations')->dailyAt('03:41')->withoutOverlapping();
 
+Schedule::command('commypanel:prune-code')->everyFiveMinutes()->withoutOverlapping();
+
 // apt refreshes its lists about once a day, so an hourly look is plenty.
 Schedule::command('commypanel:check-host-updates')->hourlyAt(23)->withoutOverlapping();

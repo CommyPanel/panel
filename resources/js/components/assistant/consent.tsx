@@ -1,4 +1,4 @@
-import { Check, ScrollText, X } from 'lucide-react';
+import { Check, FileCode, FolderOpen, ScrollText, X } from 'lucide-react';
 import { useT } from '@/hooks/use-t';
 import type { AiAsk, AiDecision } from '@/types';
 
@@ -6,15 +6,50 @@ import type { AiAsk, AiDecision } from '@/types';
 function Question({ ask, provider }: { ask: AiAsk; provider: string }) {
     const { t } = useT();
 
-    return ask.kind === 'build_log'
-        ? t(
-              'The assistant wants to read the log of deployment #:number of :app. What it reads is sent to :provider.',
-              { number: ask.number ?? '', app: ask.app, provider },
-          )
-        : t(
-              'The assistant wants to read the log of :app. What it reads is sent to :provider.',
-              { app: ask.app, provider },
-          );
+    const { app } = ask;
+
+    switch (ask.kind) {
+        case 'build_log':
+            return t(
+                'The assistant wants to read the log of deployment #:number of :app. What it reads is sent to :provider.',
+                { number: ask.number ?? '', app, provider },
+            );
+        case 'code':
+            return t(
+                'The assistant wants to read the code of :app. What it reads is sent to :provider.',
+                { app, provider },
+            );
+        case 'volume_files':
+            return t(
+                'The assistant wants to read files in the volumes of :app. What it reads is sent to :provider.',
+                { app, provider },
+            );
+        default:
+            return t(
+                'The assistant wants to read the log of :app. What it reads is sent to :provider.',
+                { app, provider },
+            );
+    }
+}
+
+/** What to think of before saying yes. */
+function Caution({ kind }: { kind: AiAsk['kind'] }) {
+    const { t } = useT();
+
+    switch (kind) {
+        case 'code':
+            return t(
+                'Files made to hold secrets, such as .env and private keys, are never read. Passwords and keys that are recognised in other files are hidden first.',
+            );
+        case 'volume_files':
+            return t(
+                'Files made to hold secrets are never read, and passwords and keys that are recognised are hidden first. Other private data, such as what visitors uploaded, can be among the files.',
+            );
+        default:
+            return t(
+                'Passwords and keys that are recognised are hidden first. A log can still hold other private data, such as names or addresses of visitors.',
+            );
+    }
 }
 
 export function Consent({
@@ -29,6 +64,12 @@ export function Consent({
     onDecide: (decision: AiDecision) => void;
 }) {
     const { t } = useT();
+    const Icon =
+        ask.kind === 'code'
+            ? FileCode
+            : ask.kind === 'volume_files'
+              ? FolderOpen
+              : ScrollText;
 
     return (
         <div
@@ -37,7 +78,7 @@ export function Consent({
             className="space-y-3 rounded-box border border-primary/60 p-3 text-sm"
         >
             <p className="flex items-start gap-2 font-medium">
-                <ScrollText
+                <Icon
                     className="mt-0.5 size-4 shrink-0 text-primary"
                     aria-hidden
                 />
@@ -46,9 +87,7 @@ export function Consent({
                 </span>
             </p>
             <p className="text-xs text-base-content/70">
-                {t(
-                    'Passwords and keys that are recognised are hidden first. A log can still hold other private data, such as names or addresses of visitors.',
-                )}
+                <Caution kind={ask.kind} />
             </p>
             <div className="flex flex-wrap gap-2">
                 <button
@@ -63,7 +102,15 @@ export function Consent({
                     type="button"
                     className="btn btn-soft btn-sm"
                     disabled={disabled}
-                    title={t('All logs of this kind of this app, in this chat')}
+                    title={
+                        ask.kind === 'code'
+                            ? t('All code of this app, in this chat')
+                            : ask.kind === 'volume_files'
+                              ? t('All volumes of this app, in this chat')
+                              : t(
+                                    'All logs of this kind of this app, in this chat',
+                                )
+                    }
                     onClick={() => onDecide('chat')}
                 >
                     {t('Allow in this chat')}

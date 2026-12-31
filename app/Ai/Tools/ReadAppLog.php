@@ -42,7 +42,7 @@ class ReadAppLog extends LogTool
         return [...parent::schema($schema), 'process' => $schema->string()->description('The process, as app_health names it, such as "web" (when left out) or a worker.')];
     }
 
-    protected function readLog(App $app, Request $request): array
+    protected function readAllowed(App $app, Request $request): array
     {
         $live = $this->processes->lookable($app->activeDeployment()->first());
         $wanted = trim((string) $request->string('process')) ?: 'web';

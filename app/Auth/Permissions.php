@@ -25,6 +25,8 @@ final class Permissions
 
     public const APPS_VOLUMES = 'apps.volumes';
 
+    public const APPS_SOURCE = 'apps.source';
+
     public const APPS_TERMINAL = 'apps.terminal';
 
     public const APPS_DEACTIVATE = 'apps.deactivate';
@@ -109,6 +111,7 @@ final class Permissions
             self::APPS_NGINX => ['group' => __('Apps'), 'label' => __('Edit nginx directives'), 'description' => __('Add custom nginx directives to an app\'s site: upload limits, timeouts, headers, redirects and extra locations. Only a list of safe directives is accepted and nginx tests the result before it is applied, but the app\'s traffic goes through it.')],
             self::APPS_LOGS => ['group' => __('Apps'), 'label' => __('Read app logs'), 'description' => __('Read and download the output of an app\'s running container. Apps often print secrets, such as tokens or personal data, into their logs, and a download is recorded in the audit log.')],
             self::APPS_VOLUMES => ['group' => __('Apps'), 'label' => __('Browse volume files'), 'description' => __('See how much space an app\'s persistent volumes use, look at their files and download them. Volumes often hold databases, uploads and other private data, and a download is recorded in the audit log.')],
+            self::APPS_SOURCE => ['group' => __('Apps'), 'label' => __('Let the assistant read code'), 'description' => __('Let the AI assistant read an app\'s source code. It asks before it reads, what it reads is sent to the AI provider, and every read is recorded in the audit log. Files made to hold secrets, such as .env and private keys, are never read.')],
             self::APPS_TERMINAL => ['group' => __('Apps'), 'label' => __('Open a terminal in an app'), 'description' => __('Run commands in a shell inside an app\'s running container, with the app\'s environment variables (often secrets such as database passwords) and its volumes. Asks for the password unless it was confirmed recently, and opening one is recorded in the audit log. This is close to full control of the app.')],
             self::APPS_DEACTIVATE => ['group' => __('Apps'), 'label' => __('Deactivate and activate apps'), 'description' => __('Take an app offline without deleting it, and bring it back.')],
             self::APPS_DELETE => ['group' => __('Apps'), 'label' => __('Delete apps'), 'description' => __('Permanently delete an app with its releases, images, domains, certificate and variables.')],

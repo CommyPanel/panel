@@ -50,7 +50,7 @@ export type AiLook = {
 
 /** Something the assistant may only read after a yes. */
 export type AiAsk = {
-    kind: 'build_log' | 'app_log';
+    kind: 'build_log' | 'app_log' | 'code' | 'volume_files';
     app: string;
     number: number | null;
 };

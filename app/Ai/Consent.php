@@ -8,7 +8,7 @@ use App\Models\App;
 use App\Models\User;
 
 /**
- * What the assistant may read for one answer, and what it wants to read. A log can hold anything,
+ * What the assistant may read for one answer, and what it wants to read. A log or a file can hold anything,
  * so it is read only after the person said yes: for this answer, or for the rest of the chat, and
  * always for one app and one kind of data. The panel asks, not the model, and the tools check
  * here on every call.
@@ -22,6 +22,15 @@ class Consent
     public const BUILD_LOG = 'build_log';
 
     public const APP_LOG = 'app_log';
+
+    public const CODE = 'code';
+
+    public const VOLUME_FILES = 'volume_files';
+
+    /** How much of files one answer may take in, about 30,000 tokens: every step sends it again. */
+    private const CHARACTERS = 120_000;
+
+    private int $given = 0;
 
     /** @var list<Ask> */
     private array $once = [];
@@ -114,11 +123,12 @@ class Consent
      * Writes down that something was read: in the audit log, and for the person to see in the chat.
      *
      * @param  Ask  $ask
+     * @param  string|null  $file  which file, or what was searched for
      */
-    public function read(User $user, string $tool, array $ask, App $app): void
+    public function read(User $user, string $tool, array $ask, App $app, ?string $file = null): void
     {
-        app(AuditLogger::class)->record('ai.read', $user, ['app' => $app->slug, 'what' => $ask['kind'], ...($ask['number'] === null ? [] : ['deployment' => $ask['number']])], $app);
-        $this->reads[] = ['tool' => $tool, 'about' => $app->slug.($ask['number'] === null ? '' : ' #'.$ask['number'])];
+        app(AuditLogger::class)->record('ai.read', $user, ['app' => $app->slug, 'what' => $ask['kind'], ...($ask['number'] === null ? [] : ['deployment' => $ask['number']]), ...($file === null ? [] : ['file' => $file])], $app);
+        $this->reads[] = ['tool' => $tool, 'about' => $file ?? $app->slug.($ask['number'] === null ? '' : ' #'.$ask['number'])];
     }
 
     /** @return list<array{tool: string, about: string}> */
@@ -127,6 +137,22 @@ class Consent
         [$reads, $this->reads] = [$this->reads, []];
 
         return $reads;
+    }
+
+    /** How many characters of files this answer may still take in. */
+    public function left(): int
+    {
+        $left = self::CHARACTERS - $this->given;
+
+        // The last bit is too short for a line that helps.
+        return $left < 2000 ? 0 : $left;
+    }
+
+    public function gave(string $text): string
+    {
+        $this->given += mb_strlen($text);
+
+        return $text;
     }
 
     /**
