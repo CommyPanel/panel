@@ -1,6 +1,6 @@
 ---
-title: 'Maintenance'
-description: 'PHP and nginx security updates, the scheduled jobs, disk space, Docker outages, and how to uninstall.'
+title: "Maintenance"
+description: "PHP and nginx security updates, the scheduled jobs, disk space, Docker outages, and how to uninstall."
 ---
 
 # Maintenance

@@ -1,6 +1,6 @@
 ---
-title: 'FAQ'
-description: 'Common questions: what CommyPanel is for, how it differs from Coolify, how safe it is, and what happens when things go wrong.'
+title: "FAQ"
+description: "Common questions: what CommyPanel is for, how it differs from Coolify, how safe it is, and what happens when things go wrong."
 ---
 
 # FAQ
@@ -13,16 +13,16 @@ It is **pre-1.0 and under heavy development**. It is a good fit for side project
 
 [Coolify](https://coolify.io) is a mature, popular open-source platform for self-hosting apps, databases and services, with a large community and many features. **CommyPanel is not trying to replace it and is not a direct competitor.** It is a younger, much smaller project that makes different trade-offs for a narrower job. This is an honest picture, based on their public documentation at the time of writing; please check theirs for the details.
 
-|                         | CommyPanel                                                                                                                              | Coolify                                                                                            |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Servers**             | One server, by design                                                                                                                   | Many servers from one panel                                                                        |
-| **What you deploy**     | Laravel apps, stateless apps in .NET, Go, Node and Python (automatic Dockerfile), ready-made apps, or anything with your own Dockerfile | A broad range of apps, frameworks, Docker Compose stacks and a large catalog of one-click services |
-| **The panel itself**    | Runs on the host under systemd, so it keeps working when Docker does not                                                                | Runs as containers                                                                                 |
-| **Reverse proxy**       | nginx on the host                                                                                                                       | A proxy in a container (Traefik or Caddy)                                                          |
-| **Panel storage**       | A few SQLite files                                                                                                                      | A database and cache                                                                               |
-| **Preview deployments** | Not available                                                                                                                           | Available                                                                                          |
-| **License**             | MIT                                                                                                                                     | Apache-2.0                                                                                         |
-| **Maturity**            | Young, pre-1.0, heavy development                                                                                                       | Established                                                                                        |
+| | CommyPanel | Coolify |
+|---|---|---|
+| **Servers** | One server, by design | Many servers from one panel |
+| **What you deploy** | Laravel apps, stateless apps in .NET, Go, Node and Python (automatic Dockerfile), ready-made apps, or anything with your own Dockerfile | A broad range of apps, frameworks, Docker Compose stacks and a large catalog of one-click services |
+| **The panel itself** | Runs on the host under systemd, so it keeps working when Docker does not | Runs as containers |
+| **Reverse proxy** | nginx on the host | A proxy in a container (Traefik or Caddy) |
+| **Panel storage** | A few SQLite files | A database and cache |
+| **Preview deployments** | Not available | Available |
+| **License** | MIT | Apache-2.0 |
+| **Maturity** | Young, pre-1.0, heavy development | Established |
 
 **Choose Coolify** if you need several servers, Docker Compose, preview deployments or a big catalog of ready-made services, or if you want something battle-tested today.
 
@@ -46,7 +46,7 @@ The panel keeps working and shows a clear warning, with the service state and re
 
 ## Does it phone home?
 
-Only for what you switch on or start, all over https and never following redirects: a check for new releases (switchable, and off with `COMMYPANEL_UPDATE_CHECK=false`), a lookup of the server's address on servers behind a NAT (switchable), S3 copies of backups, notification webhooks, and GitHub when you use the GitHub connection. There is no telemetry. See [Security model](concepts/security.md#outbound-calls-are-few-and-guarded).
+Only for what you switch on or start, all over https and never following redirects: a check for new releases (switchable, and off with `COMMYPANEL_UPDATE_CHECK=false`), a lookup of the server's address on servers behind a NAT (switchable), S3 copies of backups, notification webhooks, GitHub when you use the GitHub connection, and the AI provider you connect for the [assistant](operating/assistant.md). There is no telemetry. See [Security model](concepts/security.md#outbound-calls-are-few-and-guarded).
 
 ## Can I use it without Git?
 

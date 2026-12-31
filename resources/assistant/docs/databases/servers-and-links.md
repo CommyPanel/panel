@@ -1,6 +1,6 @@
 ---
-title: 'Databases and links'
-description: 'Run MariaDB, MySQL and PostgreSQL servers for your apps and link an app to a database over a private network.'
+title: "Databases and links"
+description: "Run MariaDB, MySQL and PostgreSQL servers for your apps and link an app to a database over a private network."
 ---
 
 # Databases and links

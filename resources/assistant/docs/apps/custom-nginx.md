@@ -1,5 +1,5 @@
 ---
-title: 'Custom nginx directives'
+title: "Custom nginx directives"
 description: "Add your own upload limits, timeouts, headers, redirects and extra locations to an app's nginx site, safely."
 ---
 
@@ -25,5 +25,3 @@ Supported:
 `return`, `rewrite` and `if` work only inside a location: at the top level they would run before nginx picks a location and would also catch the Let's Encrypt validation requests. The main `location /` is generated and cannot be redefined, and the Let's Encrypt location always wins over your own. A `proxy_set_header` inside a location replaces the generated ones (`Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`) for that location, so repeat the ones you need.
 
 ```nginx
-
-```

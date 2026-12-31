@@ -1,6 +1,6 @@
 ---
-title: 'Deploy your first app'
-description: 'From a Git repository to a live URL in a few minutes.'
+title: "Deploy your first app"
+description: "From a Git repository to a live URL in a few minutes."
 ---
 
 # Deploy your first app

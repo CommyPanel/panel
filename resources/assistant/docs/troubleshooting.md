@@ -1,6 +1,6 @@
 ---
-title: 'Troubleshooting'
-description: 'Fixes for the problems people hit most: installing, signing in, deployments, domains, certificates and the database tools.'
+title: "Troubleshooting"
+description: "Fixes for the problems people hit most: installing, signing in, deployments, domains, certificates and the database tools."
 ---
 
 # Troubleshooting

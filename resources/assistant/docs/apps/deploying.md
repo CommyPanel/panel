@@ -1,6 +1,6 @@
 ---
-title: 'Deploying apps'
-description: 'How CommyPanel builds and runs your app: sources, stack detection, the generated Dockerfile and what a deployment does.'
+title: "Deploying apps"
+description: "How CommyPanel builds and runs your app: sources, stack detection, the generated Dockerfile and what a deployment does."
 ---
 
 # Deploying apps
@@ -28,12 +28,12 @@ You can also choose the type by hand when you create the app. If it does not mat
 
 For .NET, Go, Node and Python, CommyPanel writes a **multi-stage Dockerfile** (build stage, then a slim runtime stage that runs as a non-root user). You see its notes at the top of the deployment log.
 
-| Stack       | Build                                                                                                                                                               | Runtime                                                                                                                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **.NET**    | `dotnet publish` with the SDK image for your target framework                                                                                                       | the ASP.NET runtime image; listens on `http://+:PORT`; runs as the image's app user from .NET 8                                                                                                                   |
-| **Go**      | `go build` with the Go version in your `go.mod`, without cgo                                                                                                        | a distroless static image running as non-root; the binary is `/app`                                                                                                                                               |
+| Stack | Build | Runtime |
+|---|---|---|
+| **.NET** | `dotnet publish` with the SDK image for your target framework | the ASP.NET runtime image; listens on `http://+:PORT`; runs as the image's app user from .NET 8 |
+| **Go** | `go build` with the Go version in your `go.mod`, without cgo | a distroless static image running as non-root; the binary is `/app` |
 | **Node.js** | `npm ci` (or pnpm or yarn, detected from your lockfile or `packageManager`), then `build` if your `package.json` has that script, then production dependencies only | `node:<major>-slim` where the major version comes from `engines.node` or `.nvmrc` (24 by default, 18 at least); `NODE_ENV=production`; runs as the `node` user; starts with your `start` script, or `node <main>` |
-| **Python**  | `pip`, Poetry, uv or Pipenv into a virtual environment, in the full `python:<version>` image                                                                        | `python:<version>-slim` as a non-root user; started with the `Procfile` line, uvicorn or gunicorn                                                                                                                 |
+| **Python** | `pip`, Poetry, uv or Pipenv into a virtual environment, in the full `python:<version>` image | `python:<version>-slim` as a non-root user; started with the `Procfile` line, uvicorn or gunicorn |
 
 ### Python apps
 

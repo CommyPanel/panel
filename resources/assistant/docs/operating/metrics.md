@@ -1,6 +1,6 @@
 ---
-title: 'Metrics for Prometheus and Grafana'
-description: 'Let a Prometheus collect CPU, memory, disk, network and app state from CommyPanel and chart them in Grafana.'
+title: "Metrics for Prometheus and Grafana"
+description: "Let a Prometheus collect CPU, memory, disk, network and app state from CommyPanel and chart them in Grafana."
 ---
 
 # Metrics for Prometheus and Grafana

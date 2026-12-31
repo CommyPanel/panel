@@ -1,17 +1,17 @@
 ---
-title: 'Backups'
-description: 'What is backed up, where it goes, how to copy it off the server and how to restore the panel, databases and volumes.'
+title: "Backups"
+description: "What is backed up, where it goes, how to copy it off the server and how to restore the panel, databases and volumes."
 ---
 
 # Backups
 
 Three kinds of data matter on a CommyPanel server. Each has its own backup, and none of them is useful if it only lives on the disk it protects, so [copy them off the server](#copy-backups-off-the-server).
 
-| What                                                                          | Backed up                                              | Kept on the server                          | Restore                                                               |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------- | --------------------------------------------------------------------- |
-| **The panel's database** (apps, domains, users, audit log, encrypted secrets) | nightly at 03:30, or on demand                         | newest 7 (`BACKUPS_KEEP`)                   | `sudo commypanel restore FILE`                                        |
-| **Each database** on a database server                                        | nightly at 04:00, or on demand                         | newest 7 of each (`BACKUPS_KEEP_DATABASES`) | **Restore** into a new database, or **Restore over…** an existing one |
-| **App volumes**                                                               | on demand, or nightly if you switch it on for a volume | newest 3 of each (`BACKUPS_KEEP_VOLUMES`)   | the **Restore** button on the app's Volumes tab                       |
+| What | Backed up | Kept on the server | Restore |
+|---|---|---|---|
+| **The panel's database** (apps, domains, users, audit log, encrypted secrets) | nightly at 03:30, or on demand | newest 7 (`BACKUPS_KEEP`) | `sudo commypanel restore FILE` |
+| **Each database** on a database server | nightly at 04:00, or on demand | newest 7 of each (`BACKUPS_KEEP_DATABASES`) | **Restore** into a new database, or **Restore over…** an existing one |
+| **App volumes** | on demand, or nightly if you switch it on for a volume | newest 3 of each (`BACKUPS_KEEP_VOLUMES`) | the **Restore** button on the app's Volumes tab |
 
 ## The panel
 

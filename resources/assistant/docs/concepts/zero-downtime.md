@@ -1,6 +1,6 @@
 ---
-title: 'Zero-downtime deployments'
-description: 'How CommyPanel starts a new version next to the old one, checks it, switches traffic and keeps the old one if anything fails.'
+title: "Zero-downtime deployments"
+description: "How CommyPanel starts a new version next to the old one, checks it, switches traffic and keeps the old one if anything fails."
 ---
 
 # Zero-downtime deployments

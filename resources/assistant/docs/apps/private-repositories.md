@@ -1,6 +1,6 @@
 ---
-title: 'Private repositories'
-description: 'Give CommyPanel read access to a private repository with a deploy key or an access token.'
+title: "Private repositories"
+description: "Give CommyPanel read access to a private repository with a deploy key or an access token."
 ---
 
 # Private repositories

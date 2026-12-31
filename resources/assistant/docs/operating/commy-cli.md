@@ -1,6 +1,6 @@
 ---
-title: 'The commy command'
-description: 'Control a CommyPanel server from your own machine or CI with the commy command: deploy, restart, logs and environment variables, through an API token.'
+title: "The commy command"
+description: "Control a CommyPanel server from your own machine or CI with the commy command: deploy, restart, logs and environment variables, through an API token."
 ---
 
 # The commy command
@@ -27,20 +27,20 @@ commy login
 
 ## Commands
 
-| Command                                                         | What it does                                                                                         | Token ability  |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------- |
-| `commy whoami`                                                  | What the token is, may do, and until when                                                            | any            |
-| `commy apps`, `commy apps show <app>`                           | List apps; one app and its latest deployment                                                         | `apps:read`    |
-| `commy deploy <app>`                                            | Deploy and wait for the result                                                                       | `apps:deploy`  |
-| `commy apply <app>`                                             | Apply changed variables, volumes and links                                                           | `apps:deploy`  |
-| `commy deployments <app>`, `commy deployment <app> <n> [--log]` | History; one deployment, with its build log                                                          | `apps:read`    |
-| `commy start`, `stop`, `restart <app>`                          | Control a running app                                                                                | `apps:control` |
-| `commy logs <app> [--tail 200]`                                 | The last lines of the app's output                                                                   | `apps:logs`    |
-| `commy env list <app>`                                          | The names of its variables (values are never shown)                                                  | `apps:env`     |
-| `commy env set <app> <KEY>`                                     | Set a variable; the value comes from stdin or `--from-file`                                          | `apps:env`     |
-| `commy env unset <app> <KEY>`                                   | Remove a variable                                                                                    | `apps:env`     |
-| `commy update`                                                  | Look for a newer commy and install it after a yes (`--check` only looks, `--yes` skips the question) | none           |
-| `commy logout`                                                  | Forget the saved login                                                                               | none           |
+| Command | What it does | Token ability |
+|---|---|---|
+| `commy whoami` | What the token is, may do, and until when | any |
+| `commy apps`, `commy apps show <app>` | List apps; one app and its latest deployment | `apps:read` |
+| `commy deploy <app>` | Deploy and wait for the result | `apps:deploy` |
+| `commy apply <app>` | Apply changed variables, volumes and links | `apps:deploy` |
+| `commy deployments <app>`, `commy deployment <app> <n> [--log]` | History; one deployment, with its build log | `apps:read` |
+| `commy start`, `stop`, `restart <app>` | Control a running app | `apps:control` |
+| `commy logs <app> [--tail 200]` | The last lines of the app's output | `apps:logs` |
+| `commy env list <app>` | The names of its variables (values are never shown) | `apps:env` |
+| `commy env set <app> <KEY>` | Set a variable; the value comes from stdin or `--from-file` | `apps:env` |
+| `commy env unset <app> <KEY>` | Remove a variable | `apps:env` |
+| `commy update` | Look for a newer commy and install it after a yes (`--check` only looks, `--yes` skips the question) | none |
+| `commy logout` | Forget the saved login | none |
 
 ```bash
 commy deploy shop                      # waits for the result
@@ -52,13 +52,13 @@ Most commands accept `--json`. A variable you set takes effect with `commy apply
 
 ## Exit codes
 
-| Code | Meaning                                                                           |
-| ---- | --------------------------------------------------------------------------------- |
-| `0`  | It worked (a deployment went live)                                                |
-| `1`  | An error: no access, no such app, the state does not allow it                     |
-| `2`  | The command was typed wrongly                                                     |
-| `3`  | A deployment failed or was rolled back                                            |
-| `4`  | A deployment was still running when `--timeout` ended; it carries on in the panel |
+| Code | Meaning |
+|---|---|
+| `0` | It worked (a deployment went live) |
+| `1` | An error: no access, no such app, the state does not allow it |
+| `2` | The command was typed wrongly |
+| `3` | A deployment failed or was rolled back |
+| `4` | A deployment was still running when `--timeout` ended; it carries on in the panel |
 
 ## Safe by design
 

@@ -1,6 +1,6 @@
 ---
-title: 'Ready-made apps'
-description: 'Install Meilisearch, Typesense, Grafana, Elasticsearch, Kibana, Uptime Kuma, Mailpit, Gotenberg, Redis, n8n, Garage, Vaultwarden, Forgejo, Umami or ntfy in a few clicks from their official images, with generated passwords.'
+title: "Ready-made apps"
+description: "Install Meilisearch, Typesense, Grafana, Elasticsearch, Kibana, Uptime Kuma, Mailpit, Gotenberg, Redis, n8n, Garage, Vaultwarden, Forgejo, Umami or ntfy in a few clicks from their official images, with generated passwords."
 ---
 
 # Ready-made apps

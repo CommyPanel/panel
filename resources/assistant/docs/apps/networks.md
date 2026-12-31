@@ -1,5 +1,5 @@
 ---
-title: 'Containers and networks'
+title: "Containers and networks"
 description: "See an app's containers and understand how apps are kept apart on their own Docker networks."
 ---
 

@@ -1,6 +1,6 @@
 ---
-title: 'Safe deployments'
-description: 'Watch a new release after it goes live and roll back by itself if it is clearly worse, or roll it out to your visitors gradually.'
+title: "Safe deployments"
+description: "Watch a new release after it goes live and roll back by itself if it is clearly worse, or roll it out to your visitors gradually."
 ---
 
 # Safe deployments
@@ -9,11 +9,11 @@ A health check proves that a new release **starts**. It cannot prove that it **w
 
 Two things are always measured, and two are settings:
 
-|                            | What it does                                                                                                                    | Default      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| **Request statistics**     | Counts the requests, errors and response times of each release, so the two can be compared.                                     | Always on    |
-| **Watch after the switch** | Keeps the previous release running for a few minutes after the switch and rolls back by itself if the new one is clearly worse. | On, per app  |
-| **Gradual rollout**        | Sends only a share of the visitors to the new release, then more, instead of everybody at once.                                 | Off, per app |
+| | What it does | Default |
+|---|---|---|
+| **Request statistics** | Counts the requests, errors and response times of each release, so the two can be compared. | Always on |
+| **Watch after the switch** | Keeps the previous release running for a few minutes after the switch and rolls back by itself if the new one is clearly worse. | On, per app |
+| **Gradual rollout** | Sends only a share of the visitors to the new release, then more, instead of everybody at once. | Off, per app |
 
 ## Request statistics
 

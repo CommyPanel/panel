@@ -60,6 +60,7 @@ Deploy .NET, Go, Node and Python apps from Git with zero downtime, connect domai
 **Operating it**
 
 - Users, roles and fine-grained permissions, optional two-factor authentication, and an audit log of every privileged action, coloured by risk, that you can filter and search.
+- An optional **assistant**: a chat that explains problems, reads logs and code only after you allow it, and shows you where to click. It uses your own AI provider key, has the permissions of the person who asks, and only reads.
 - API tokens for CI, alerts to Slack, Discord, Teams, ntfy, Telegram or any webhook, and backups of the panel itself, with optional copies to any S3-compatible storage.
 - Three themes (light, dim and true-black dark), and a first-run setup that is one centered page.
 

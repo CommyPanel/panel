@@ -1,5 +1,5 @@
 ---
-title: 'Deploy on push'
+title: "Deploy on push"
 description: "Deploy automatically when you push to the app's branch."
 ---
 

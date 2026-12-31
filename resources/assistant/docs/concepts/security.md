@@ -1,6 +1,6 @@
 ---
-title: 'Security model'
-description: 'How CommyPanel limits what a compromise can do: unprivileged panel, a small validated agent, constrained containers, encrypted secrets and an audit log.'
+title: "Security model"
+description: "How CommyPanel limits what a compromise can do: unprivileged panel, a small validated agent, constrained containers, encrypted secrets and an audit log."
 ---
 
 # Security model
@@ -37,9 +37,13 @@ Environment variables, database passwords, tokens and keys are **encrypted at re
 
 nginx serves your apps, the panel on its domain and on its own port, and the database tools. A name that no site serves is refused over HTTPS and gets a 404 over HTTP. The panel's domain can additionally be [limited to listed addresses and put behind a password](../operating/panel-access.md).
 
+## The assistant only reads
+
+The optional [assistant](../operating/assistant.md) has the permissions of the person who asks, checked again on every look. It has no way to change anything. Logs, code and files in volumes are read only after that person allows it, with recognised secrets replaced first, and each read is in the audit log. Its answers are shown without HTML, pictures or links to other sites, so text planted in a log cannot carry data out that way.
+
 ## Outbound calls are few and guarded
 
-The panel contacts the outside by itself in only a few cases, all switchable or user-started: update checks (GitHub), the server's public address (only behind a NAT), S3 copies, notification webhooks, and GitHub when you use the GitHub connection. These use https, never follow redirects, and refuse this server and reserved addresses.
+The panel contacts the outside by itself in only a few cases, all switchable or user-started: update checks (GitHub), the server's public address (only behind a NAT), S3 copies, notification webhooks, GitHub when you use the GitHub connection, and the AI provider you connect for the [assistant](../operating/assistant.md), only when someone asks it something or its connection is tested. These use https, never follow redirects, and refuse this server and reserved addresses.
 
 ## Releases
 

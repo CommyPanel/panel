@@ -1,6 +1,6 @@
 ---
-title: 'Deployment script and release command'
-description: 'Run commands before a release goes live, such as database migrations: a script for most stacks, a single command for the rest.'
+title: "Deployment script and release command"
+description: "Run commands before a release goes live, such as database migrations: a script for most stacks, a single command for the rest."
 ---
 
 # Deployment script and release command

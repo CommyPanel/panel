@@ -1,6 +1,6 @@
 ---
-title: 'API tokens and deploying from CI'
-description: 'Create a scoped API token and start a deployment from your pipeline, then follow it until it finishes.'
+title: "API tokens and deploying from CI"
+description: "Create a scoped API token and start a deployment from your pipeline, then follow it until it finishes."
 ---
 
 # API tokens and deploying from CI

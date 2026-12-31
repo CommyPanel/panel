@@ -1,6 +1,6 @@
 ---
-title: 'Remote access to a database'
-description: 'Reach a database server from the internet for a limited time, from addresses you list, with TLS, for backups or tools on your own network.'
+title: "Remote access to a database"
+description: "Reach a database server from the internet for a limited time, from addresses you list, with TLS, for backups or tools on your own network."
 ---
 
 # Remote access to a database

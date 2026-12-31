@@ -1,6 +1,6 @@
 ---
-title: 'Laravel apps'
-description: 'Deploy a Laravel app with a database step, services (scheduler, queue worker, Horizon), volumes, a .env editor and a deployment script.'
+title: "Laravel apps"
+description: "Deploy a Laravel app with a database step, services (scheduler, queue worker, Horizon), volumes, a .env editor and a deployment script."
 ---
 
 # Laravel apps

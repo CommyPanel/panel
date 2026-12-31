@@ -63,6 +63,8 @@ export default defineConfig({
         singleAttributePerLine: false,
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
+            // Copied from the documentation as it is (scripts/sync-docs.sh).
+            'resources/assistant/docs/**',
             '.github/**',
             'composer.json',
             'resources/views/mail/*',

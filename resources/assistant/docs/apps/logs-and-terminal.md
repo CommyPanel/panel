@@ -1,6 +1,6 @@
 ---
-title: 'Logs and terminal'
-description: 'Read what a running app prints and open a shell inside its container.'
+title: "Logs and terminal"
+description: "Read what a running app prints and open a shell inside its container."
 ---
 
 # Logs and terminal

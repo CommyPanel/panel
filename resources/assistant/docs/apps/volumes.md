@@ -1,6 +1,6 @@
 ---
-title: 'Persistent volumes'
-description: 'Keep files across deployments: uploads, SQLite databases and anything else your app writes.'
+title: "Persistent volumes"
+description: "Keep files across deployments: uploads, SQLite databases and anything else your app writes."
 ---
 
 # Persistent volumes
@@ -33,3 +33,4 @@ The **Volumes** tab lists the app's volumes with a search box, how much space ea
 Volume files are private data (databases, uploads), so browsing needs its own permission, `apps.volumes`. **Roles you made yourself do not have it** until you grant it; the built-in admin role and the super user do. Every download is recorded in the audit log.
 
 A volume you removed shows as **Not attached**, with its files. **Delete data** removes them (it asks for your password first, and is recorded). The agent refuses while any container still has that volume mounted, so deploy the app again first.
+

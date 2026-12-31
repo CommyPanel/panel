@@ -1,6 +1,6 @@
 ---
-title: 'Command line'
-description: 'The commypanel command: set-up link, admin and access reset, status, logs, upgrade, backup and restore.'
+title: "Command line"
+description: "The commypanel command: set-up link, admin and access reset, status, logs, upgrade, backup and restore."
 ---
 
 # Command line

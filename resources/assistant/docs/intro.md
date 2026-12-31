@@ -1,7 +1,7 @@
 ---
-title: 'What is CommyPanel?'
+title: "What is CommyPanel?"
 slug: /intro
-description: 'CommyPanel is a self-hosted control panel for running apps, domains and databases on one server you own.'
+description: "CommyPanel is a self-hosted control panel for running apps, domains and databases on one server you own."
 ---
 
 # What is CommyPanel?

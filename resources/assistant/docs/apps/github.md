@@ -1,6 +1,6 @@
 ---
-title: 'GitHub connection'
-description: 'Connect GitHub with an app the panel creates for itself: pick repositories from a list and deploy on push.'
+title: "GitHub connection"
+description: "Connect GitHub with an app the panel creates for itself: pick repositories from a list and deploy on push."
 ---
 
 # GitHub connection

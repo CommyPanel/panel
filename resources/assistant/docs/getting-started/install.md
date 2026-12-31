@@ -1,6 +1,6 @@
 ---
-title: 'Install'
-description: 'Install CommyPanel on Ubuntu or Debian with one command.'
+title: "Install"
+description: "Install CommyPanel on Ubuntu or Debian with one command."
 ---
 
 # Install
@@ -40,15 +40,15 @@ sudo ufw allow 80,443,8443,2053/tcp
 
 ## What it installs
 
-| What                                                                                                                        | Where                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| nginx, PHP (from your distribution), Git, SQLite tools, Docker (Docker's own repository, or the distribution's `docker.io`) | installed with `apt`                                                                   |
-| The panel code, one folder per release                                                                                      | `/opt/commypanel/releases/<version>`; `/opt/commypanel/current` points at the live one |
-| Panel data: databases, builds, logs                                                                                         | `/var/lib/commypanel`                                                                  |
-| The agent's private state: TLS keys, certificates                                                                           | `/var/lib/commypanel-agent`                                                            |
-| Settings and the panel's own certificate                                                                                    | `/etc/commypanel`                                                                      |
-| nginx sites for your apps (written by the agent)                                                                            | `/etc/nginx/commypanel`                                                                |
-| The `commypanel` command                                                                                                    | `/usr/local/bin/commypanel`                                                            |
+| What | Where |
+|---|---|
+| nginx, PHP (from your distribution), Git, SQLite tools, Docker (Docker's own repository, or the distribution's `docker.io`) | installed with `apt` |
+| The panel code, one folder per release | `/opt/commypanel/releases/<version>`; `/opt/commypanel/current` points at the live one |
+| Panel data: databases, builds, logs | `/var/lib/commypanel` |
+| The agent's private state: TLS keys, certificates | `/var/lib/commypanel-agent` |
+| Settings and the panel's own certificate | `/etc/commypanel` |
+| nginx sites for your apps (written by the agent) | `/etc/nginx/commypanel` |
+| The `commypanel` command | `/usr/local/bin/commypanel` |
 
 It creates a `commypanel` system user for the web app and its workers, and these services:
 

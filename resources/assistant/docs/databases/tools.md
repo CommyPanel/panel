@@ -1,5 +1,5 @@
 ---
-title: 'phpMyAdmin and pgAdmin'
+title: "phpMyAdmin and pgAdmin"
 description: "Open a database in phpMyAdmin (MySQL, MariaDB) or pgAdmin (PostgreSQL) with one click, already logged in as that database's own user."
 ---
 

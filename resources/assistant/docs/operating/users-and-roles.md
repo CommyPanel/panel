@@ -1,6 +1,6 @@
 ---
-title: 'Users, roles and security'
-description: 'People, roles and permissions, two-factor authentication, password confirmation and the audit log.'
+title: "Users, roles and security"
+description: "People, roles and permissions, two-factor authentication, password confirmation and the audit log."
 ---
 
 # Users, roles and security
@@ -26,7 +26,7 @@ Only the panel's interface is translated. The command line, the documentation, t
 A **role** is a named set of **permissions** (see the [full list](../reference/permissions.md)). Every route and action in the panel checks one.
 
 - The built-in **admin** role always holds every permission and cannot be edited or deleted.
-- You can create your own roles, for example _Deployer_ with `apps.view` and `apps.deploy`, or _Support_ with view permissions only.
+- You can create your own roles, for example *Deployer* with `apps.view` and `apps.deploy`, or *Support* with view permissions only.
 - **Nobody can exceed their own access.** A role can only grant permissions its author holds, you cannot give someone a role beyond your own permissions, you cannot touch users who have more access than you, and you cannot change your own role or delete yourself.
 - A role that still has users cannot be deleted.
 - New permissions arrive with upgrades. The admin role gets them automatically; **roles you made yourself do not** until you grant them (the release notes say which are new).
@@ -60,5 +60,6 @@ The log is read-only. Reading it needs `audit.view`.
 **Your own.** **Settings → Security → Active sessions** lists every browser where you are signed in: the browser and system, the IP address and when it was last active, with **This browser** marked. **Sign out** ends one of them, and **Sign out all other browsers** ends the rest; if you see one you do not recognise, do that and change your password. The list shows browsers active within the session lifetime and only works with the default database session driver. Session ids are never sent to the page.
 
 **Other people's.** With `sessions.view`, the **Sessions** button on the Users page shows where someone else is signed in (every look is audited). With `sessions.revoke` you can also sign them out, one browser or all, after confirming your password. The usual rules apply: you cannot do it to a user with more access than you have, and nobody can do it to the super user.
+
 
 Sessions last 2 hours of inactivity by default (`SESSION_LIFETIME`, in minutes) and are served only over HTTPS cookies. Behind your panel domain, set `SESSION_SECURE_COOKIE=true` (the installer does).

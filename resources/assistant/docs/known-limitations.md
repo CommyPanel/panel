@@ -1,6 +1,6 @@
 ---
-title: 'Known limitations'
-description: 'What CommyPanel does not do yet or by design, so you can decide whether it fits.'
+title: "Known limitations"
+description: "What CommyPanel does not do yet or by design, so you can decide whether it fits."
 ---
 
 # Known limitations
@@ -41,6 +41,7 @@ CommyPanel is pre-1.0 and under heavy development. What you should know before y
 
 - **GitHub Enterprise Server** is not supported. GitLab, Gitea and Bitbucket work with deploy keys or tokens, without one-click connection.
 - **Alerts have no email**: they go to Slack, Discord, Teams, ntfy, Telegram or a JSON webhook (up to 10 targets). You can mute one app, but not choose different targets per app.
+- The [assistant](operating/assistant.md) needs an AI provider reached over `https`; a model that runs on the same server is not supported. It hides the secrets it recognises, which is not every secret.
 - You cannot upgrade from the UI; you run `sudo commypanel upgrade`.
 - Settings such as the app port, health path and resource limits apply from the **next full deployment**. Environment variables, volumes and links can be [applied without one](apps/lifecycle.md#applying-changes-without-a-deployment).
 - The panel has **not been run on a wide range of real servers** yet. Please report what you find.

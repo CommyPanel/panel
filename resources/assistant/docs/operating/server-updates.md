@@ -1,6 +1,6 @@
 ---
-title: 'Server updates'
-description: 'See which updates of nginx, PHP and Docker are waiting on the server, and which services need a restart. CommyPanel only looks and never installs anything.'
+title: "Server updates"
+description: "See which updates of nginx, PHP and Docker are waiting on the server, and which services need a restart. CommyPanel only looks and never installs anything."
 ---
 
 # Server updates

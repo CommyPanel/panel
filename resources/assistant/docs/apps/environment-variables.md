@@ -1,6 +1,6 @@
 ---
-title: 'Environment variables'
-description: 'Configure your app with environment variables, stored encrypted and never shown again.'
+title: "Environment variables"
+description: "Configure your app with environment variables, stored encrypted and never shown again."
 ---
 
 # Environment variables

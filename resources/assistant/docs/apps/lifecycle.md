@@ -1,6 +1,6 @@
 ---
-title: 'Start, stop, roll back and apply changes'
-description: 'Control a running app: restart, stop, deactivate, lock, roll back, and apply changed settings without a deployment.'
+title: "Start, stop, roll back and apply changes"
+description: "Control a running app: restart, stop, deactivate, lock, roll back, and apply changed settings without a deployment."
 ---
 
 # Start, stop, roll back and apply changes

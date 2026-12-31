@@ -1,5 +1,5 @@
 ---
-title: 'Limiting access to the panel'
+title: "Limiting access to the panel"
 description: "Put a password in front of the panel's domain, allow only listed IP addresses, and get back in with one command."
 ---
 

@@ -1,6 +1,6 @@
 ---
-title: 'Upgrading'
-description: 'Upgrade CommyPanel, what happens to your apps meanwhile, and how failed upgrades roll back.'
+title: "Upgrading"
+description: "Upgrade CommyPanel, what happens to your apps meanwhile, and how failed upgrades roll back."
 ---
 
 # Upgrading

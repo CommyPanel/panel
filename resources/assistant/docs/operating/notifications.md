@@ -1,6 +1,6 @@
 ---
-title: 'Notifications'
-description: 'Get a message in Slack, Discord, Teams, ntfy, Telegram or a webhook when something needs your attention: a deployment, an app down, a certificate, the disk, a backup or a database server.'
+title: "Notifications"
+description: "Get a message in Slack, Discord, Teams, ntfy, Telegram or a webhook when something needs your attention: a deployment, an app down, a certificate, the disk, a backup or a database server."
 ---
 
 # Notifications
@@ -32,23 +32,23 @@ result" also _deployment succeeded_.
 
 A new target listens to the events marked "on". A target made before 0.11.0 keeps the events it had: switch the two server events on if you want them.
 
-| Event                      | Default | When                                                                                                         |
-| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
-| `deployment.failed`        | on      | A deployment failed                                                                                          |
-| `deployment.rolled_back`   | on      | A release was rolled back automatically (watch or gradual rollout)                                           |
-| `deployment.succeeded`     | off     | A deployment went live                                                                                       |
-| `app.down`                 | on      | A running app did not answer its health path for 3 minutes in a row                                          |
-| `app.recovered`            | off     | The app answers again (says how long it was down)                                                            |
-| `certificate.failed`       | on      | A certificate (an app's or the panel's own) could not be issued or renewed                                   |
-| `certificate.expiring`     | on      | A certificate expires within 14 days and is still not renewed                                                |
-| `disk.warning`             | on      | The disk reached the warning level (85% full)                                                                |
-| `disk.critical`            | on      | The disk reached the critical level (95% full)                                                               |
-| `disk.recovered`           | off     | The disk is back under its warning level                                                                     |
-| `backup.failed`            | on      | The nightly panel backup, a database dump, a volume archive or the off-server copy failed                    |
-| `database.stopped`         | on      | A database server the panel thinks is running has no running container                                       |
-| `database.recovered`       | off     | It runs again                                                                                                |
-| `server.updates_available` | on      | Security updates, or upgrades from another repository such as Docker's, are waiting for nginx, PHP or Docker |
-| `server.restart_needed`    | on      | An update replaced the program of nginx, PHP-FPM or Docker, but the running service still uses the old one   |
+| Event                    | Default | When                                                                                      |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------- |
+| `deployment.failed`      | on      | A deployment failed                                                                       |
+| `deployment.rolled_back` | on      | A release was rolled back automatically (watch or gradual rollout)                        |
+| `deployment.succeeded`   | off     | A deployment went live                                                                    |
+| `app.down`               | on      | A running app did not answer its health path for 3 minutes in a row                       |
+| `app.recovered`          | off     | The app answers again (says how long it was down)                                         |
+| `certificate.failed`     | on      | A certificate (an app's or the panel's own) could not be issued or renewed                |
+| `certificate.expiring`   | on      | A certificate expires within 14 days and is still not renewed                             |
+| `disk.warning`           | on      | The disk reached the warning level (85% full)                                             |
+| `disk.critical`          | on      | The disk reached the critical level (95% full)                                            |
+| `disk.recovered`         | off     | The disk is back under its warning level                                                  |
+| `backup.failed`          | on      | The nightly panel backup, a database dump, a volume archive or the off-server copy failed |
+| `database.stopped`       | on      | A database server the panel thinks is running has no running container                    |
+| `database.recovered`     | off     | It runs again                                                                             |
+| `server.updates_available` | on    | Security updates, or upgrades from another repository such as Docker's, are waiting for nginx, PHP or Docker |
+| `server.restart_needed`  | on      | An update replaced the program of nginx, PHP-FPM or Docker, but the running service still uses the old one |
 
 ## How detection works
 

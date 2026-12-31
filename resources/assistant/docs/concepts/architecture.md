@@ -1,6 +1,6 @@
 ---
-title: 'Architecture'
-description: 'The parts of a CommyPanel server: the panel, the agent, nginx, Docker, and where everything lives.'
+title: "Architecture"
+description: "The parts of a CommyPanel server: the panel, the agent, nginx, Docker, and where everything lives."
 ---
 
 # Architecture
@@ -22,7 +22,7 @@ flowchart TB
 
 ### The panel
 
-A Laravel and React application with its own small **SQLite** databases (one for app data, one for the queue, one for cache and sessions). It runs on the host under systemd, as the unprivileged `commypanel` user, behind nginx. It decides _what_ should happen; it never runs a privileged command itself and never touches the Docker socket. Long work (builds, deployments, certificate requests, database provisioning) runs as **queued jobs** with persisted status and logs, never inside a web request.
+A Laravel and React application with its own small **SQLite** databases (one for app data, one for the queue, one for cache and sessions). It runs on the host under systemd, as the unprivileged `commypanel` user, behind nginx. It decides *what* should happen; it never runs a privileged command itself and never touches the Docker socket. Long work (builds, deployments, certificate requests, database provisioning) runs as **queued jobs** with persisted status and logs, never inside a web request.
 
 ### The agent
 
@@ -42,14 +42,14 @@ If Docker crashes or is being repaired, the panel must stay up so you can see th
 
 ## Where things live
 
-| What                                               | Where                                                                        |
-| -------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Panel code                                         | `/opt/commypanel/releases/<version>` (owned by root, read-only to the panel) |
-| Panel data: databases, builds, volumes, backups    | `/var/lib/commypanel`                                                        |
-| Agent state: TLS keys, certificates, scratch files | `/var/lib/commypanel-agent` (root only)                                      |
-| Settings and the panel's certificate               | `/etc/commypanel`                                                            |
-| Per-app nginx sites                                | `/etc/nginx/commypanel`                                                      |
-| Agent socket                                       | `/run/commypanel/agent.sock`                                                 |
+| What | Where |
+|---|---|
+| Panel code | `/opt/commypanel/releases/<version>` (owned by root, read-only to the panel) |
+| Panel data: databases, builds, volumes, backups | `/var/lib/commypanel` |
+| Agent state: TLS keys, certificates, scratch files | `/var/lib/commypanel-agent` (root only) |
+| Settings and the panel's certificate | `/etc/commypanel` |
+| Per-app nginx sites | `/etc/nginx/commypanel` |
+| Agent socket | `/run/commypanel/agent.sock` |
 
 See [Ports and paths](../reference/ports-and-paths.md) for the full list.
 
