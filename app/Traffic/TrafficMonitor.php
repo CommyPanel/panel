@@ -46,4 +46,40 @@ class TrafficMonitor
 
         return $this->ranges($app, $from, $to)[$deployment->host_port] ?? null;
     }
+
+    /**
+     * How the app's releases did over a range, the newest first.
+     *
+     * @return list<array{number: int, live: bool, requests: int, errors: int, error_percent: float, p95_ms: float, series: list<array{t: int, requests: int, errors: int}>}>
+     */
+    public function releases(App $app, int $from, int $to, int $step = 0): array
+    {
+        // A port can have been used by several releases over time: the newest one owns it.
+        $byPort = $app->deployments()->whereNotNull('host_port')->latest('number')->limit(12)->get()
+            ->sortBy('number')->keyBy('host_port');
+
+        $releases = [];
+
+        foreach ($this->ranges($app, $from, $to + 1, $step) as $port => $stat) {
+            $deployment = $byPort->get($port);
+
+            if ($deployment === null) {
+                continue;
+            }
+
+            $releases[] = [
+                'number' => $deployment->number,
+                'live' => $app->active_deployment_id === $deployment->id,
+                'requests' => $stat->requests,
+                'errors' => $stat->errors,
+                'error_percent' => round($stat->errorRate() * 100, 1),
+                'p95_ms' => $stat->p95,
+                'series' => $stat->series,
+            ];
+        }
+
+        usort($releases, fn (array $a, array $b) => $b['number'] <=> $a['number']);
+
+        return $releases;
+    }
 }

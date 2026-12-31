@@ -650,6 +650,11 @@ export default function Assistant({
                             </li>
                             <li>
                                 {t(
+                                    'That can be names and states of apps, domains, databases and backups, error messages, and how busy the server is, as far as the person asking may see them. Never passwords, keys or the values of variables.',
+                                )}
+                            </li>
+                            <li>
+                                {t(
                                     'The provider bills you for what is used. Set a spending limit there too: the limits here count tokens, not money.',
                                 )}
                             </li>

@@ -3,6 +3,7 @@ import {
     ArrowUp,
     BookOpen,
     History,
+    Search,
     Sparkles,
     Square,
     SquarePen,
@@ -70,9 +71,39 @@ type Overview = {
     conversations: AiConversationRow[];
 };
 
-function LookedAt({ looks }: { looks: AiLook[] }) {
+/** What was looked at, in words. */
+function LookText({ look: { tool, about } }: { look: AiLook }) {
     const { t } = useT();
 
+    switch (tool) {
+        case 'search_docs':
+            return t('Searched the documentation for “:query”', {
+                query: about,
+            });
+        case 'list_apps':
+            return t('Looked at the apps');
+        case 'show_app':
+            return t('Looked at the app :app', { app: about });
+        case 'app_health':
+            return t('Looked at how :app is doing', { app: about });
+        case 'variable_names':
+            return t('Looked at the names of the variables of :app', {
+                app: about,
+            });
+        case 'list_domains':
+            return t('Looked at the domains');
+        case 'list_databases':
+            return t('Looked at the databases');
+        case 'server_state':
+            return t('Looked at the server');
+        case 'list_backups':
+            return t('Looked at the backups');
+        default:
+            return tool;
+    }
+}
+
+function LookedAt({ looks }: { looks: AiLook[] }) {
     return (
         <ul className="space-y-1">
             {looks.map((look, i) => (
@@ -80,16 +111,19 @@ function LookedAt({ looks }: { looks: AiLook[] }) {
                     key={i}
                     className="flex items-start gap-2 text-xs text-base-content/60"
                 >
-                    <BookOpen
-                        className="mt-0.5 size-3.5 shrink-0"
-                        aria-hidden
-                    />
+                    {look.tool === 'search_docs' ? (
+                        <BookOpen
+                            className="mt-0.5 size-3.5 shrink-0"
+                            aria-hidden
+                        />
+                    ) : (
+                        <Search
+                            className="mt-0.5 size-3.5 shrink-0"
+                            aria-hidden
+                        />
+                    )}
                     <span className="min-w-0 break-words">
-                        {look.tool === 'search_docs'
-                            ? t('Searched the documentation for “:query”', {
-                                  query: look.about,
-                              })
-                            : look.tool}
+                        <LookText look={look} />
                     </span>
                 </li>
             ))}
@@ -365,8 +399,8 @@ function Chat({ onClose }: { onClose: () => void }) {
     const last = messages[messages.length - 1];
     const suggestions = [
         t('How do I connect a domain to an app?'),
-        t('How do I go back to the previous version of an app?'),
-        t('How do I deploy on every push?'),
+        t('Is everything on this server all right?'),
+        t('Did any deployment fail lately, and why?'),
     ];
 
     return (
@@ -485,7 +519,7 @@ function Chat({ onClose }: { onClose: () => void }) {
                         <div className="space-y-4">
                             <p className="text-sm text-base-content/70">
                                 {t(
-                                    'Ask how something in the panel works. It answers from the documentation and cannot see your apps or change anything.',
+                                    'Ask how something works, or what is going on here. It sees what you may see, except logs, files and secrets, and cannot change anything.',
                                 )}
                             </p>
                             <ul className="space-y-2">
@@ -609,7 +643,7 @@ function Chat({ onClose }: { onClose: () => void }) {
                 {provider && (
                     <p className="text-xs text-base-content/60">
                         {t(
-                            'Answers can be wrong. What you write is sent to :provider.',
+                            'Answers can be wrong. What you write and what it looks up are sent to :provider.',
                             { provider },
                         )}
                     </p>
