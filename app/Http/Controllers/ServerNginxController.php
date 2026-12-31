@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Audit\AuditLogger;
 use App\Auth\Permissions;
+use App\Dns\Cloudflare;
 use App\Dns\PanelDomain;
 use App\Host\Exceptions\HostOperationFailed;
 use App\Host\HostDriver;
@@ -35,6 +36,7 @@ class ServerNginxController extends Controller
                 'username' => $access->username(),
                 'addresses' => $access->addresses(),
                 'your_address' => (string) $request->ip(),
+                'through_cloudflare' => Cloudflare::owns((string) $request->ip()),
             ] : null,
             'nginx' => $status === null ? null : [
                 'available' => $status->available,

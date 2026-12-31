@@ -143,3 +143,33 @@ describe('commypanel:reset-access', function () use ($login) {
         expect(panelSite()->access)->not->toBeNull();
     });
 });
+
+describe('through Cloudflare', function () {
+    beforeEach(fn () => $this->withServerVariables(['REMOTE_ADDR' => '172.69.222.139']));
+
+    it('says that the address is not the visitor\'s', function () {
+        $this->get('/server/nginx')->assertInertia(fn (Assert $page) => $page->where('access.through_cloudflare', true));
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->get('/server/nginx')->assertInertia(fn (Assert $page) => $page->where('access.through_cloudflare', false));
+    });
+
+    it('refuses a list and does not suggest adding the address', function () {
+        $this->put('/server/nginx/addresses', ['addresses' => '203.0.113.9'])->assertSessionHasErrors('addresses');
+
+        expect(session('errors')->first('addresses'))->toContain('DNS only')->not->toContain('Add it first')
+            ->and(app(PanelAccess::class)->addresses())->toBe([]);
+    });
+
+    it('refuses a single Cloudflare address, but takes its ranges', function () {
+        $this->put('/server/nginx/addresses', ['addresses' => '172.69.222.139'])->assertSessionHasErrors('addresses');
+        expect(app(PanelAccess::class)->addresses())->toBe([]);
+
+        $this->put('/server/nginx/addresses', ['addresses' => '172.64.0.0/13'])->assertSessionHasNoErrors();
+        expect(app(PanelAccess::class)->addresses())->toBe(['172.64.0.0/13']);
+    });
+
+    it('can still empty the list', function () {
+        $this->put('/server/nginx/addresses', ['addresses' => ''])->assertSessionHasNoErrors();
+    });
+});

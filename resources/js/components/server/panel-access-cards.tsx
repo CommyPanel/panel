@@ -15,6 +15,8 @@ export type PanelAccess = {
     username: string | null;
     addresses: string[];
     your_address: string;
+    /** `your_address` is one of Cloudflare's servers, not the visitor. */
+    through_cloudflare: boolean;
 };
 
 /** Both cards change what nginx does for the panel's own domain, so both ask for the password first. */
@@ -176,6 +178,14 @@ function AddressCard({ access }: { access: PanelAccess }) {
                 'Only these addresses can open the panel on its domain and the database tools there. Leave the list empty to allow every address.',
             )}
         >
+            {access.through_cloudflare && (
+                <Alert variant="warning">
+                    {t(
+                        'You reach the panel through Cloudflare. The server sees :ip, which is Cloudflare\'s address and not yours, so this list cannot tell visitors apart. Switch the panel\'s DNS record to "DNS only" (grey cloud) first, or restrict access in Cloudflare instead.',
+                        { ip: mine },
+                    )}
+                </Alert>
+            )}
             <form onSubmit={submit} className="space-y-4">
                 <div className="w-full">
                     <label
@@ -199,15 +209,17 @@ function AddressCard({ access }: { access: PanelAccess }) {
                             {errors.addresses}
                         </p>
                     )}
-                    <p className="mt-1 text-sm text-base-content/70">
-                        {t('The server sees you as :ip.', { ip: mine })}
-                    </p>
+                    {!access.through_cloudflare && (
+                        <p className="mt-1 text-sm text-base-content/70">
+                            {t('The server sees you as :ip.', { ip: mine })}
+                        </p>
+                    )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Button type="submit" loading={busy}>
                         {t('Save')}
                     </Button>
-                    {!listed && (
+                    {!listed && !access.through_cloudflare && (
                         <Button
                             variant="soft"
                             onClick={() =>

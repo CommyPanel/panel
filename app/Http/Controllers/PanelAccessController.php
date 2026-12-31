@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Audit\AuditLogger;
+use App\Dns\Cloudflare;
 use App\Host\Exceptions\HostOperationFailed;
 use App\Tls\PanelAccess;
 use App\Tls\PanelRouting;
@@ -58,8 +59,20 @@ class PanelAccessController extends Controller
             throw ValidationException::withMessages(['addresses' => __('At most :max addresses.', ['max' => PanelAccess::MAX_ADDRESSES])]);
         }
 
+        // One of Cloudflare's servers stands for everyone who comes through it, and changes between visits.
+        // Its whole ranges are fine: they say "only through Cloudflare".
+        foreach ($addresses as $address) {
+            if (! str_contains($address, '/') && Cloudflare::owns($address)) {
+                throw ValidationException::withMessages(['addresses' => __(':address belongs to Cloudflare, not to a visitor. Allowing it would let in others who come through Cloudflare, and the address you come from can change at any time.', ['address' => $address])]);
+            }
+        }
+
         // Whoever saves this must still be allowed afterwards.
         if (! PanelAccess::allows($addresses, (string) $request->ip())) {
+            if (Cloudflare::owns((string) $request->ip())) {
+                throw ValidationException::withMessages(['addresses' => __('You reach the panel through Cloudflare, so this list would check Cloudflare\'s addresses instead of yours and lock you out. Switch the panel\'s DNS record to "DNS only" (grey cloud) first.')]);
+            }
+
             throw ValidationException::withMessages(['addresses' => __('Your own address, :address, is not on the list, so you would be locked out. Add it first.', ['address' => (string) $request->ip()])]);
         }
 
