@@ -3,6 +3,7 @@
 namespace App\Deploy;
 
 use App\Ai\Files\AppCode;
+use App\Backups\SourceBackups;
 use App\Backups\VolumeBackups;
 use App\Databases\AppLinks;
 use App\Deploy\Source\UploadStorage;
@@ -16,7 +17,7 @@ use App\Models\DatabaseServer;
  */
 class DestroyApp
 {
-    public function __construct(private readonly HostDriver $host, private readonly UploadStorage $uploads, private readonly AppLinks $links, private readonly VolumeBackups $volumeBackups, private readonly ReleaseProcesses $processes, private readonly AppCode $code) {}
+    public function __construct(private readonly HostDriver $host, private readonly UploadStorage $uploads, private readonly AppLinks $links, private readonly VolumeBackups $volumeBackups, private readonly ReleaseProcesses $processes, private readonly AppCode $code, private readonly SourceBackups $sourceBackups) {}
 
     /**
      * Deleting an app deletes the files of its volumes, so a locked volume
@@ -83,6 +84,7 @@ class DestroyApp
         // After the containers: nothing may still have the folders mounted.
         // The archives of its volumes go with it, like the files they hold.
         $this->volumeBackups->deleteAll($app);
+        $this->sourceBackups->deleteAll($app);
 
         try {
             $this->host->removeVolumes($app->slug);

@@ -16,7 +16,7 @@ type RemoteFile = {
     modified: number;
 };
 type Group = {
-    kind: 'panel' | 'database' | 'volume';
+    kind: 'panel' | 'database' | 'volume' | 'source';
     label: string | null;
     files: RemoteFile[];
 };
@@ -79,6 +79,9 @@ export function RemoteFilesCard({ manage }: { manage: boolean }) {
         if (group.kind === 'panel') return t('Panel backups');
         if (group.kind === 'database')
             return t('Database dumps of :name', { name: group.label ?? '' });
+
+        if (group.kind === 'source')
+            return t('Uploads of :name', { name: group.label ?? '' });
 
         return t('Volume archives of :name', { name: group.label ?? '' });
     };

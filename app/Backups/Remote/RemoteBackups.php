@@ -12,7 +12,7 @@ use Throwable;
  * survives the loss of this server's disk, and keeps only the newest few copies of
  * each series there. Nothing happens until it is switched on in the settings.
  *
- * A series is a folder of related files: `panel`, `databases/<server>`, `volumes/<app>`.
+ * A series is a folder of related files: `panel`, `databases/<server>`, `volumes/<app>`, `sources/<app>`.
  */
 class RemoteBackups
 {
@@ -22,18 +22,20 @@ class RemoteBackups
     /** How many objects the list shows. */
     public const LIST_LIMIT = 500;
 
-    /** What a path below the prefix may look like: `panel/<file>`, `databases/<server>/<file>`, `volumes/<app>/<file>`. */
+    /** What a path below the prefix may look like: `panel/<file>`, `databases/<server>/<file>`, `volumes/<app>/<file>`, `sources/<app>/<file>`. */
     private const PANEL_PATH = '#^panel/panel-\d{8}-\d{6}(?:-[a-z]+)?\.sqlite\.gz$#';
 
     private const DATABASE_PATH = '#^databases/([a-z0-9][a-z0-9-]{0,40})/[a-z][a-z0-9_]{0,30}-\d{8}-\d{6}\.sql\.gz$#';
 
     private const VOLUME_PATH = '#^volumes/([a-z0-9][a-z0-9-]{0,40})/[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?-\d{8}-\d{6}\.tar\.gz$#';
 
+    private const SOURCE_PATH = '#^sources/([a-z0-9][a-z0-9-]{0,40})/source-\d{8}-\d{6}\.tar\.gz$#D';
+
     public function __construct(private readonly RemoteSettings $settings) {}
 
     /**
      * The copies on the storage, grouped by kind (the panel's own, the dumps of each database
-     * server, the archives of each app), newest first. Anything that is not named like one of
+     * server, the archives and uploads of each app), newest first. Anything that is not named like one of
      * our backups is left out.
      *
      * @return array{groups: list<array{kind: string, label: string|null, files: list<array{path: string, name: string, size: int, modified: int}>}>, truncated: bool}
@@ -65,7 +67,7 @@ class RemoteBackups
             $groups[$id]['files'][] = ['path' => $path, 'name' => basename($path), 'size' => $object['size'], 'modified' => $object['time']];
         }
 
-        $order = ['panel' => 0, 'database' => 1, 'volume' => 2];
+        $order = ['panel' => 0, 'database' => 1, 'volume' => 2, 'source' => 3];
         uasort($groups, fn (array $a, array $b) => [$order[$a['kind']], $a['label']] <=> [$order[$b['kind']], $b['label']]);
 
         return ['groups' => array_values($groups), 'truncated' => $truncated];
@@ -109,6 +111,10 @@ class RemoteBackups
 
         if (preg_match(self::VOLUME_PATH, $path, $m) === 1) {
             return ['kind' => 'volume', 'label' => $m[1]];
+        }
+
+        if (preg_match(self::SOURCE_PATH, $path, $m) === 1) {
+            return ['kind' => 'source', 'label' => $m[1]];
         }
 
         return null;

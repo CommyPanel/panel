@@ -154,6 +154,7 @@ class PanelBackups
             $this->decompress($file, $incoming);
             $this->assertHealthy($incoming);
             $this->assertIsPanelDatabase($incoming);
+            $this->assertNotNewer($incoming);
 
             // A way back if the wrong file was chosen.
             $before = $this->create('before');
@@ -254,6 +255,32 @@ class PanelBackups
             if (! in_array($needed, $tables, true)) {
                 throw new BackupFailed("This does not look like a CommyPanel database (the {$needed} table is missing).");
             }
+        }
+    }
+
+    /**
+     * A newer version can have changed the database in ways this one does not know. It would start,
+     * and then fail or lose data where it matters.
+     *
+     * @throws BackupFailed
+     */
+    private function assertNotNewer(string $file): void
+    {
+        try {
+            $pdo = new PDO('sqlite:'.$file, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            $statement = $pdo->query('SELECT migration FROM migrations');
+            $made = $statement === false ? [] : $statement->fetchAll(PDO::FETCH_COLUMN);
+        } catch (Throwable $e) {
+            throw new BackupFailed('This does not look like a CommyPanel database (it does not say which version made it).', 0, $e);
+        } finally {
+            $pdo = null;
+        }
+
+        $migrator = app('migrator');
+        $known = $migrator->getMigrationFiles([database_path('migrations'), ...$migrator->paths()]);
+
+        if (array_diff($made, array_keys($known)) !== []) {
+            throw new BackupFailed('This backup was made by a newer version of CommyPanel than the one installed here. Upgrade CommyPanel first, then restore it.');
         }
     }
 

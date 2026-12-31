@@ -5,9 +5,12 @@ namespace App\Console\Commands;
 use App\Alerts\BackupAlerts;
 use App\Backups\BackupFailed;
 use App\Backups\PanelBackups;
+use App\Backups\SourceBackups;
+use App\Enums\SourceType;
 use App\Host\Data\VolumeUsage;
 use App\Host\Exceptions\HostOperationFailed;
 use App\Host\HostDriver;
+use App\Jobs\BackupSourceJob;
 use App\Jobs\BackupVolumeJob;
 use App\Models\App;
 use Illuminate\Console\Command;
@@ -20,11 +23,12 @@ class BackupCommand extends Command
 
     protected $signature = 'commypanel:backup {--keep= : How many backups to keep (default: BACKUPS_KEEP)}';
 
-    protected $description = "Back up the panel's own database and the volumes that have the nightly archive switched on";
+    protected $description = "Back up the panel's own database and the volumes that have the nightly archive switched on, and uploaded projects that have no copy yet";
 
-    public function handle(PanelBackups $backups, HostDriver $host): int
+    public function handle(PanelBackups $backups, SourceBackups $sources, HostDriver $host): int
     {
         $this->queueVolumes($host);
+        $this->queueSources($sources);
 
         try {
             $backup = $backups->create();
@@ -42,6 +46,16 @@ class BackupCommand extends Command
         $this->components->info("Backup {$backup['name']} written to {$backups->directory()}.");
 
         return self::SUCCESS;
+    }
+
+    /** Uploads are copied when they come; this catches what was uploaded before, or failed. */
+    private function queueSources(SourceBackups $sources): void
+    {
+        foreach (App::query()->where('source_type', SourceType::Upload)->orderBy('id')->get() as $app) {
+            if ($sources->needed($app)) {
+                BackupSourceJob::dispatch($app->id);
+            }
+        }
     }
 
     /**

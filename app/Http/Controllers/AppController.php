@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Audit\AuditLogger;
 use App\Auth\Permissions;
+use App\Backups\SourceBackups;
 use App\Databases\AppLinks;
 use App\Databases\DatabaseException;
 use App\Deploy\AppEnvironment;
@@ -123,6 +124,10 @@ class AppController extends Controller
             'server' => $server->forPage(),
             'free_domains' => $free->names(),
             'webhook' => $this->webhook($request, $app, $panel),
+            // Earlier uploads, for people who may read the code.
+            'uploads' => $app->source_type === SourceType::Upload && $request->user()?->can(Permissions::APPS_SOURCE)
+                ? ['files' => app(SourceBackups::class)->all($app), 'keep' => (int) config('commypanel.backups.keep_sources')]
+                : null,
         ]);
     }
 

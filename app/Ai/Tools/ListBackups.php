@@ -5,7 +5,10 @@ namespace App\Ai\Tools;
 use App\Auth\Permissions;
 use App\Backups\PanelBackups;
 use App\Backups\Remote\RemoteSettings;
+use App\Backups\SourceBackups;
 use App\Backups\VolumeBackups;
+use App\Enums\SourceType;
+use App\Models\App;
 use App\Models\AppVolume;
 use App\Models\User;
 use Laravel\Ai\Tools\Request;
@@ -17,6 +20,7 @@ class ListBackups extends PanelTool
         private readonly PanelBackups $panel,
         private readonly VolumeBackups $volumes,
         private readonly RemoteSettings $remote,
+        private readonly SourceBackups $sources,
     ) {
         parent::__construct($user);
     }
@@ -33,7 +37,7 @@ class ListBackups extends PanelTool
 
     public function description(): string
     {
-        return 'The panel\'s own backups, whether copies go to a storage elsewhere and whether that works, and which app volumes are backed up. Backups of databases are in list_databases.';
+        return 'The panel\'s own backups, whether copies go to a storage elsewhere and whether that works, and which app volumes and uploaded projects are backed up. Backups of databases are in list_databases.';
     }
 
     protected function read(Request $request): array
@@ -51,8 +55,18 @@ class ListBackups extends PanelTool
                 'last_success_at' => $remote['last_ok_at'],
                 'last_error' => $this->short($remote['last_error']),
             ],
+            ...($this->user->can(Permissions::APPS_SOURCE) ? ['uploaded_projects' => $this->uploads()] : []),
             ...($this->user->can(Permissions::APPS_VOLUMES) ? ['volumes' => $this->volumes()] : []),
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function uploads(): array
+    {
+        return array_values(App::query()->where('source_type', SourceType::Upload)->orderBy('name')->limit(100)->get()->map(fn (App $app) => [
+            'app' => $app->slug,
+            'last_backup_at' => $this->time($this->sources->all($app)[0]['created'] ?? null),
+        ])->all());
     }
 
     /** @return list<array<string, mixed>> */

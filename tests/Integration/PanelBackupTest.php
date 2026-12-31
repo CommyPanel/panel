@@ -117,6 +117,17 @@ it('refuses a file that is not a backup, and changes nothing', function (string 
         ->and(glob($this->dir.'/db/.restore-*'))->toBe([]);
 })->with(['not compressed', 'compressed text', 'another database', 'missing']);
 
+it('refuses a backup of a newer version, and changes nothing', function () {
+    DB::table('migrations')->insert(['migration' => '2099_01_01_000000_add_something_unknown', 'batch' => 99]);
+    $newer = $this->backups->create()['name'];
+    DB::table('migrations')->where('batch', 99)->delete();
+    App::factory()->create(['name' => 'Later', 'slug' => 'later']);
+
+    expect(fn () => $this->backups->restore($this->backups->path($newer)))->toThrow(BackupFailed::class, 'newer version')
+        ->and(App::query()->orderBy('id')->pluck('slug')->all())->toBe(['shop', 'later'])
+        ->and(glob($this->dir.'/db/.restore-*'))->toBe([]);
+});
+
 it('only lets a backup be named by its own kind of file name', function (string $name) {
     $this->backups->create();
 

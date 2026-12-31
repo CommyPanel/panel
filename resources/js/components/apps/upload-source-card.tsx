@@ -1,15 +1,29 @@
 import { useForm } from '@inertiajs/react';
-import { Upload } from 'lucide-react';
+import { Download, Upload } from 'lucide-react';
 import { useRef } from 'react';
 import type { FormEvent } from 'react';
 import AppSourceController from '@/actions/App/Http/Controllers/AppSourceController';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useConfirmedAction } from '@/hooks/use-confirmed-action';
 import { useT } from '@/hooks/use-t';
+import { formatBytes, formatDate } from '@/lib/format';
+
+export type Uploads = {
+    files: { name: string; size: number; created: number }[];
+    keep: number;
+};
 
 /** Replace the project of an app created from an upload. */
-export function UploadSourceCard({ slug }: { slug: string }) {
+export function UploadSourceCard({
+    slug,
+    uploads,
+}: {
+    slug: string;
+    uploads: Uploads | null;
+}) {
     const { t } = useT();
+    const confirmed = useConfirmedAction();
     const input = useRef<HTMLInputElement>(null);
     const form = useForm<{ archive: File | null }>({ archive: null });
 
@@ -74,6 +88,57 @@ export function UploadSourceCard({ slug }: { slug: string }) {
                     {t('Upload')}
                 </Button>
             </form>
+            {uploads !== null && uploads.files.length > 0 && (
+                <div className="mt-6 min-w-0">
+                    <h3 className="text-sm font-medium">
+                        {t('Earlier uploads')}
+                    </h3>
+                    <p className="text-sm text-base-content/70">
+                        {t(
+                            'The newest :keep are kept on this server. To go back to one, download it and upload it again.',
+                            { keep: uploads.keep },
+                        )}
+                    </p>
+                    <ul className="mt-2 divide-y divide-base-300">
+                        {uploads.files.map((file) => (
+                            <li
+                                key={file.name}
+                                className="flex items-center justify-between gap-3 py-2 text-sm"
+                            >
+                                <span className="min-w-0">
+                                    {formatDate(
+                                        new Date(
+                                            file.created * 1000,
+                                        ).toISOString(),
+                                    )}
+                                    <span className="ml-2 text-base-content/60">
+                                        {formatBytes(file.size)}
+                                    </span>
+                                </span>
+                                <Button
+                                    size="sm"
+                                    variant="soft"
+                                    aria-label={t('Download :name', {
+                                        name: file.name,
+                                    })}
+                                    onClick={() =>
+                                        void confirmed.run(() => {
+                                            window.location.href =
+                                                AppSourceController.download({
+                                                    app: slug,
+                                                    file: file.name,
+                                                }).url;
+                                        })
+                                    }
+                                >
+                                    <Download className="size-4" aria-hidden />
+                                    {t('Download')}
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </Card>
     );
 }

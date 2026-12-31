@@ -32,6 +32,7 @@ use App\Enums\SourceType;
 use App\Enums\Stack;
 use App\GitHub\GitHubFailed;
 use App\Http\Requests\FinishSetupRequest;
+use App\Jobs\BackupSourceJob;
 use App\Models\App;
 use App\Models\AppEnvVar;
 use App\Presenters\AppPresenter;
@@ -195,6 +196,7 @@ class AppSetupController extends Controller
 
         $app->forceFill(['source_verified_at' => now()])->save();
         $audit->record('app.source_uploaded', null, ['app' => $app->slug, 'files' => $count], $app);
+        BackupSourceJob::dispatch($app->id);
 
         return back()->with('status', __('Project uploaded (:count files).', ['count' => $count]));
     }

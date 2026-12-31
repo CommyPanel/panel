@@ -7,6 +7,7 @@ import { AccessTokenCard } from '@/components/apps/access-token-card';
 import { AlertsCard } from '@/components/apps/alerts-card';
 import { DeployKeyCard } from '@/components/apps/deploy-key-card';
 import { UploadSourceCard } from '@/components/apps/upload-source-card';
+import type { Uploads } from '@/components/apps/upload-source-card';
 import { WebhookCard } from '@/components/apps/webhook-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -17,9 +18,11 @@ import type { AppSettings, AppWebhook } from '@/types';
 export function SettingsTab({
     app,
     webhook,
+    uploads,
 }: {
     app: AppSettings;
     webhook: AppWebhook | null;
+    uploads: Uploads | null;
 }) {
     const { t } = useT();
     // A quick-install app has no repository and no archive: only a name and the runtime.
@@ -101,7 +104,7 @@ export function SettingsTab({
             <div className="min-w-0 space-y-6">
                 <AlertsCard app={app} />
                 {app.source_type === 'upload' ? (
-                    <UploadSourceCard slug={app.slug} />
+                    <UploadSourceCard slug={app.slug} uploads={uploads} />
                 ) : git ? (
                     <>
                         <DeployKeyCard

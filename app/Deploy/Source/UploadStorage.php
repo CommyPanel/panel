@@ -54,6 +54,8 @@ class UploadStorage
         }
 
         rename($staging, $target);
+        // When it was uploaded, whatever the archive says: the backup asks for it.
+        touch($target);
         File::deleteDirectory($old);
 
         return $count;

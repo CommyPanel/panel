@@ -192,5 +192,7 @@ return [
         'keep_databases' => (int) env('BACKUPS_KEEP_DATABASES', 7),
         // How many archives are kept of each volume. They hold whole folders, so the default is small.
         'keep_volumes' => (int) env('BACKUPS_KEEP_VOLUMES', 3),
+        // How many earlier uploads are kept of each app that runs an uploaded project.
+        'keep_sources' => (int) env('BACKUPS_KEEP_SOURCES', 3),
     ],
 ];

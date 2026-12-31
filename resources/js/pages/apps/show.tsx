@@ -37,6 +37,7 @@ import { NginxTab } from '@/components/apps/tabs/nginx-tab';
 import { SafeDeploysTab } from '@/components/apps/tabs/safe-deploys-tab';
 import { ScriptTab } from '@/components/apps/tabs/script-tab';
 import { SettingsTab } from '@/components/apps/tabs/settings-tab';
+import type { Uploads } from '@/components/apps/upload-source-card';
 import { UsageTab } from '@/components/apps/tabs/usage-tab';
 import { PendingChanges } from '@/components/apps/pending-changes';
 import { PageHeader } from '@/components/page-header';
@@ -73,6 +74,7 @@ type Props = {
     cloudflare: boolean;
     server: ServerAddress;
     webhook: AppWebhook | null;
+    uploads: Uploads | null;
 };
 
 type TabId =
@@ -133,6 +135,7 @@ export default function Show({
     cloudflare,
     server,
     webhook,
+    uploads,
 }: Props) {
     const { t } = useT();
     const { errors } = usePage().props;
@@ -569,7 +572,11 @@ export default function Show({
                     />
                 )}
                 {active === 'settings' && (
-                    <SettingsTab app={app} webhook={webhook} />
+                    <SettingsTab
+                        app={app}
+                        webhook={webhook}
+                        uploads={uploads}
+                    />
                 )}
                 {active === 'advanced' && <AdvancedTab app={app} />}
             </div>
