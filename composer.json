@@ -11,6 +11,7 @@
     "require": {
         "php": "^8.3",
         "inertiajs/inertia-laravel": "^3.0",
+        "laravel/ai": "^1.7",
         "laravel/fortify": "*",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.2",
