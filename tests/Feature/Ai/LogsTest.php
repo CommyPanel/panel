@@ -147,6 +147,8 @@ describe('hiding', function () {
         ['run --api-token abcdef --port 80', 'run --api-token [hidden] --port 80'],
         ['got ghp_abcdefghijklmnopqrstuvwxyz0123456789', 'got [hidden]'],
         ['id AKIAABCDEFGHIJKLMNOP', 'id [hidden]'],
+        ['got eyJhbGciOiJI.eyJzdWIiOiIx.abc-_1 end', 'got [hidden] end'],
+        ['session-eyJhbGciOiJI.eyJzdWIiOiIx.abc', '[hidden]'],
         ["a\n-----BEGIN RSA PRIVATE KEY-----\nabc\ndef\n-----END RSA PRIVATE KEY-----\nb", "a\n[hidden]\nb"],
         ["abc\n-----BEGIN PRIVATE KEY-----\nabc", "abc\n[hidden]"],
         ["MIIabc\ndef==\n-----END PRIVATE KEY-----\nb", "[hidden]\nb"],
@@ -160,13 +162,14 @@ describe('hiding', function () {
         'fatal: Authentication failed for https://github.com/acme/shop.git',
         'connection to server at "db-main" (172.18.0.2), port 5432 failed: FATAL: password authentication failed for user "app"',
         '#12 [build 5/7] RUN npm ci --omit=dev',
+        'at keyJoinHelper.something_long.run',
     ]);
 
     it('is quick with long lines', function (string $line) {
         $start = microtime(true);
         app(Redactor::class)->clean($line, $this->shop);
         expect(microtime(true) - $start)->toBeLessThan(2.0);
-    })->with([str_repeat('a', 1_000_000), str_repeat('-', 1_000_000), str_repeat('token-', 160_000), str_repeat('://a:', 200_000)]);
+    })->with([str_repeat('a', 1_000_000), str_repeat('-', 1_000_000), str_repeat('token-', 160_000), str_repeat('://a:', 200_000), str_repeat('eyJ-', 250_000), str_repeat('--token-', 125_000), str_repeat('bearer ', 140_000)]);
 });
 
 describe('in a chat', function () {

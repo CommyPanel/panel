@@ -34,7 +34,8 @@ class Redactor
     public function patterns(string $text, bool $code = false): string
     {
         $hidden = '[hidden]';
-        $name = '[\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|credential)[\w-]*';
+        // Looks ahead once and then takes the whole word: trying every split of a long one takes seconds.
+        $name = '(?=[\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|credential))[\w-]++';
 
         // Nothing is given when it cannot be cleaned.
         return preg_replace(
@@ -42,7 +43,7 @@ class Redactor
                 '/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\z)/s',
                 // The end of a key whose beginning was cut off.
                 '/\A[A-Za-z0-9+\/=\s]*-----END [A-Z0-9 ]*PRIVATE KEY-----/',
-                '/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*/',
+                '/(?<![\w-])(?=(?:[\w-]*-)?eyJ)[\w-]{11,}+\.[\w-]{8,}+\.[\w-]*/',
                 '/\b(?:gh[pousr]_\w{16,}|github_pat_\w{16,}|glpat-[\w-]{16,}|npm_\w{16,}|xox[a-z]-[\w-]{10,}|sk[-_][\w-]{16,}|[rp]k_(?:live|test)_\w{10,}|A(?:KIA|SIA)[A-Z0-9]{16}|AIza[\w-]{30,}|hf_\w{20,}|cpt_\S{16,}|SG\.[\w-]{16,}\.[\w-]{16,})/',
                 '/\bbase64:[A-Za-z0-9+\/]{32,}={0,2}/',
                 '/\$(?:2[aby]|argon2\w*|6|5|y)\$[^\s"\']{20,}/',
