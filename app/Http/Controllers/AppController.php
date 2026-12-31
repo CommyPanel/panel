@@ -124,8 +124,8 @@ class AppController extends Controller
             'server' => $server->forPage(),
             'free_domains' => $free->names(),
             'webhook' => $this->webhook($request, $app, $panel),
-            // Earlier uploads, for people who may read the code.
-            'uploads' => $app->source_type === SourceType::Upload && $request->user()?->can(Permissions::APPS_SOURCE)
+            // Earlier uploads, for people who may replace the project.
+            'uploads' => $app->source_type === SourceType::Upload && $request->user()?->can(Permissions::APPS_UPDATE)
                 ? ['files' => app(SourceBackups::class)->all($app), 'keep' => (int) config('commypanel.backups.keep_sources')]
                 : null,
         ]);

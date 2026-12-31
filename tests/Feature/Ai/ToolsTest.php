@@ -288,8 +288,8 @@ describe('in a chat', function () {
     it('gives nothing when the model asks for a tool the person was not offered', function () {
         ($this->steps)();
 
-        ($this->ask)(allowedOnly(Permissions::AI_USE));
-
+        // It is told, and goes on to answer.
+        expect(($this->ask)(allowedOnly(Permissions::AI_USE)))->toContain('Deployment 5 failed.')->not->toContain('"type":"error"')->not->toContain('"type":"look"');
         Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->body(), 'did not answer on port 8080'));
     });
 

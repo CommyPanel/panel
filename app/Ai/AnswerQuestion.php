@@ -64,6 +64,7 @@ class AnswerQuestion
             $guide = new Guide;
             $assistant = new Assistant($user, $history, $provider->kind, $page, new Toolbox($guide, $consent));
             $sent += mb_strlen($assistant->instructions()) + array_sum(array_map(fn ($m) => mb_strlen((string) $m->content), $history));
+            $offered = array_map(fn (object $tool) => method_exists($tool, 'name') ? $tool->name() : '', [...$assistant->tools()]);
             $newParagraph = false;
 
             foreach ($assistant->stream($question, provider: $this->connection->open($provider), model: $model, timeout: self::SECONDS) as $event) {
@@ -74,8 +75,8 @@ class AnswerQuestion
                     $text .= $delta;
 
                     yield ['type' => 'text', 'text' => $delta];
-                } elseif ($event instanceof ToolCall && in_array($event->toolCall->name, Toolbox::TOLD_AFTER, true)) {
-                    // Told once it is done, below: it can be refused.
+                } elseif ($event instanceof ToolCall && (in_array($event->toolCall->name, Toolbox::TOLD_AFTER, true) || ! in_array($event->toolCall->name, $offered, true))) {
+                    // Told once it is done, below: it can be refused. One it does not have never is.
                     $newParagraph = true;
                 } elseif ($event instanceof ToolCall) {
                     $look = ['tool' => $event->toolCall->name, 'about' => $this->about($event->toolCall->arguments)];

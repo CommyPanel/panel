@@ -93,7 +93,7 @@ it('says so when it fails, and leaves nothing half made', function () {
     chmod($source.'/a', 0600);
 })->skip(fn () => function_exists('posix_geteuid') && posix_geteuid() === 0, 'root reads everything');
 
-it('gives earlier uploads to people who may read the code', function () {
+it('gives earlier uploads to people who may change the app', function () {
     ($this->upload)(($this->zip)(['a' => 'a']));
     $name = $this->backups->all($this->shop)[0]['name'];
 
@@ -104,7 +104,7 @@ it('gives earlier uploads to people who may read the code', function () {
     ($this->confirmed)()->get('/apps/shop/source/source-20200101-000000.tar.gz')->assertSessionHasErrors('archive');
 
     $user = User::factory()->regular()->create();
-    $user->givePermissionTo([Permissions::APPS_VIEW, Permissions::APPS_UPDATE]);
+    $user->givePermissionTo([Permissions::APPS_VIEW, Permissions::APPS_SOURCE]);
     $this->actingAs($user)->get('/apps/shop')->assertInertia(fn (Assert $p) => $p->where('uploads', null));
     ($this->confirmed)()->get("/apps/shop/source/{$name}")->assertForbidden();
 });

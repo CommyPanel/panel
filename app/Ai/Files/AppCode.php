@@ -40,7 +40,7 @@ class AppCode
         }
 
         if ($app->source_type === SourceType::Upload) {
-            return new CodeFolder($this->uploads->path($app), 'The project as it was uploaded last. Older uploads are not kept.');
+            return new CodeFolder($this->uploads->path($app), 'The project as it was uploaded last. It may not be deployed yet.');
         }
 
         $deployment = $this->deployment($app, $number);

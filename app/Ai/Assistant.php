@@ -5,6 +5,7 @@ namespace App\Ai;
 use App\I18n\Locales;
 use App\Models\User;
 use Laravel\Ai\Attributes\MaxSteps;
+use Laravel\Ai\Attributes\RepairToolCalls;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
 use Laravel\Ai\Contracts\HasTools;
@@ -14,9 +15,11 @@ use Laravel\Ai\Promptable;
 
 /**
  * The assistant as the model sees it: what it is told, what was said before, and what it can look at.
- * Nothing here protects anything: a tool checks for itself what the person may see.
+ * Nothing here protects anything: a tool checks for itself what the person may see. A model that
+ * calls a tool it does not have is told so, and goes on.
  */
 #[MaxSteps(15)]
+#[RepairToolCalls]
 class Assistant implements Agent, Conversational, HasTools
 {
     use Promptable;

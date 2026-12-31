@@ -55,7 +55,7 @@ class ListBackups extends PanelTool
                 'last_success_at' => $remote['last_ok_at'],
                 'last_error' => $this->short($remote['last_error']),
             ],
-            ...($this->user->can(Permissions::APPS_SOURCE) ? ['uploaded_projects' => $this->uploads()] : []),
+            ...($this->user->can(Permissions::APPS_VIEW) ? ['uploaded_projects' => $this->uploads()] : []),
             ...($this->user->can(Permissions::APPS_VOLUMES) ? ['volumes' => $this->volumes()] : []),
         ];
     }

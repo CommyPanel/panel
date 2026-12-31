@@ -56,7 +56,7 @@ The assistant has exactly the permissions of the person who asks. What you may n
 | The code of an app | `apps.source` | **yes** |
 | Files in an app's volumes | `apps.volumes` | **yes** |
 
-It never gets the values of variables, passwords, keys, tokens, users, the audit log or the rows of a database.
+It never gets the values of variables, passwords, keys, tokens, users, the audit log or the rows of a database. It cannot see either whether you use two-factor authentication, where alerts go or how GitHub is connected, but it can take you there.
 
 ### When it asks
 
@@ -68,7 +68,7 @@ What it reads is sent to the provider of the chosen model. Before that:
 - Files made to hold secrets are not read at all: `.env` files (except `.env.example`), private keys, `auth.json`, `.npmrc` and similar ones, and session files in volumes.
 
 :::warning
-This catches much, not everything. A secret in an unusual form can stay in the text, and logs and files can hold other private data, such as names or addresses of visitors. Say no when that must not leave your server.
+This catches much, not everything. A secret in an unusual form can stay in the text, and logs and files can hold other private data, such as names or addresses of visitors. Error messages and commit messages are cleaned in the same way, but are read without asking. Say no when that must not leave your server.
 :::
 
 ### Code

@@ -139,6 +139,7 @@ export function UploadSourceCard({
                     </ul>
                 </div>
             )}
+            {confirmed.modal}
         </Card>
     );
 }

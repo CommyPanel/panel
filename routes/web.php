@@ -195,7 +195,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('volumes/{name}/data', [AppVolumeFilesController::class, 'destroyData'])->where('name', '[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?')->middleware('password.confirm')->name('volumes.data.destroy');
         });
 
-        Route::get('source/{file}', [AppSourceController::class, 'download'])->where('file', '[a-z0-9.-]+')->middleware(['can:'.Permissions::APPS_SOURCE, 'password.confirm'])->name('source.download');
+        Route::get('source/{file}', [AppSourceController::class, 'download'])->where('file', '[a-z0-9.-]+')->middleware(['can:'.Permissions::APPS_UPDATE, 'password.confirm'])->name('source.download');
 
         Route::get('links', [AppLinkController::class, 'index'])->middleware('can:'.Permissions::APPS_LINKS)->name('links.index');
 
