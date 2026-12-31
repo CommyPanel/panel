@@ -443,6 +443,7 @@ export function RemoteAccessCard({
 
     return (
         <Card
+            data-guide="database.remote"
             title={t('Remote access')}
             description={t(
                 'Reach this server from outside, for backups or tools on your own network. Closed unless you open it.',

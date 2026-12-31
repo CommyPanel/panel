@@ -54,11 +54,12 @@ final class Targets
             'app.deploy_on_push' => new Target('/apps/{app}?tab=settings', [...$app, Permissions::APPS_UPDATE], 'deploy when the branch is pushed'),
             'app.alerts' => new Target('/apps/{app}?tab=settings', [...$app, Permissions::APPS_UPDATE], 'alerts about this app on or off'),
 
-            'databases' => new Target('/databases', [Permissions::DATABASES_VIEW], 'the list of database servers', self::PAGE),
+            'databases' => new Target('/databases', [Permissions::DATABASES_VIEW], 'the list of all database servers. For anything about one server use a place that begins with "database"', self::PAGE),
             'databases.add_server' => new Target('/databases', [Permissions::DATABASES_VIEW, Permissions::DATABASES_MANAGE], 'button that adds a MariaDB, MySQL or PostgreSQL server'),
             'database' => new Target('/databases/{server}', [Permissions::DATABASES_VIEW], 'the page of a database server', self::PAGE),
             'database.add' => new Target('/databases/{server}', [Permissions::DATABASES_VIEW, Permissions::DATABASES_MANAGE], 'button that creates a database on a server'),
             'database.list' => new Target('/databases/{server}', [Permissions::DATABASES_VIEW], 'databases on a server, with their backup and connection buttons'),
+            'database.remote' => new Target('/databases/{server}', [Permissions::DATABASES_VIEW], 'remote access of a server: whether it is open to the internet, until when and for whom, with the button to close or change it'),
             'database.backups' => new Target('/databases/{server}', [Permissions::DATABASES_VIEW], 'backups of the databases on a server, with Restore'),
 
             'domains' => new Target('/domains', [Permissions::DOMAINS_VIEW], 'the list of domains', self::PAGE),
@@ -133,6 +134,7 @@ final class Targets
             'databases', 'database.list' => __('Databases'),
             'databases.add_server' => __('Add server'),
             'database.add' => __('Add database'),
+            'database.remote' => __('Remote access'),
             'domains' => __('Domains'),
             'domain.dns' => __('DNS'),
             'domains.https' => __('Automatic HTTPS'),

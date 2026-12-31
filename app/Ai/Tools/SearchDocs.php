@@ -19,7 +19,7 @@ class SearchDocs implements Tool
 
     public function description(): string
     {
-        return 'Search the CommyPanel documentation. It is in English, so search in English, with a few plain keywords such as "wildcard domain certificate". Returns the best matching sections with the address of each. Search again with other words when nothing fits.';
+        return 'Search the CommyPanel documentation: how things work and what is usual. It knows nothing about this server, so it never tells whether something is open, on or running here; the other tools do. It is in English, so search in English, with a few plain keywords such as "wildcard domain certificate". Returns the best matching sections with the address of each. Search again with other words when nothing fits.';
     }
 
     /** @return array<string, mixed> */

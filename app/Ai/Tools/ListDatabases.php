@@ -28,7 +28,7 @@ class ListDatabases extends PanelTool
 
     public function description(): string
     {
-        return 'The database servers with their state, the databases on each, which apps use them, when each was last backed up, and whether a server is open to the internet. No passwords and nothing from inside the databases.';
+        return 'The database servers with their state, the databases on each, which apps use them, when each was last backed up, and the remote access of each server: whether it can be reached from the internet now, and whether and when that ends by itself. No passwords and nothing from inside the databases.';
     }
 
     protected function read(Request $request): array
@@ -42,12 +42,7 @@ class ListDatabases extends PanelTool
             'status' => $server->status->value,
             'error' => $this->short($server->error),
             'memory_limit_mb' => $server->memory_limit_mb,
-            'open_to_the_internet' => ! $server->remoteOpen() ? false : [
-                'port' => $server->remote_port,
-                'until' => $server->remote_forever ? 'no end' : $this->time($server->remote_expires_at),
-                'allowed_addresses' => count($server->remote_allow ?? []),
-                'error' => $this->short($server->remote_error),
-            ],
+            'remote_access' => $this->remoteAccess($server),
             'databases' => $this->databases($server),
         ])->all()];
     }

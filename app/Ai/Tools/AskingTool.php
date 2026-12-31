@@ -67,7 +67,13 @@ abstract class AskingTool extends AppTool
      */
     protected function text(string $log, App $app, Request $request): array
     {
-        $log = mb_scrub(substr($log, -self::EXAMINED), 'UTF-8');
+        if (strlen($log) > self::EXAMINED) {
+            // Not from the middle of a line: half a secret would not be recognised.
+            $log = substr($log, -self::EXAMINED);
+            $log = substr($log, (int) strpos($log, "\n") + 1);
+        }
+
+        $log = mb_scrub($log, 'UTF-8');
         // Colours and cursor movements, and lines that were drawn over.
         $log = (string) preg_replace(['/\e\[[0-9;?]*[ -\/]*[@-~]/', '/\e\][^\a\e]*(?:\a|\e\\\\)/', '/\r+\n/', '/^[^\n]*\r(?=[^\n])/m'], ['', '', "\n", ''], $log);
         // Cleaned before it is searched: otherwise the search would tell what is hidden.
@@ -83,7 +89,7 @@ abstract class AskingTool extends AppTool
         $length = 0;
 
         foreach (array_reverse($lines) as $line) {
-            $line = (string) $this->short($line, 2000);
+            $line = $this->cut($line, 2000);
             $length += mb_strlen($line) + 1;
 
             if ($length > self::CHARACTERS) {
@@ -117,7 +123,7 @@ abstract class AskingTool extends AppTool
         $to = $from - 1;
 
         foreach (array_slice($lines, $from - 1) as $line) {
-            $line = ($to + 1)."\t".$this->short($line, 1000)."\n";
+            $line = ($to + 1)."\t".$this->cut($line, 1000)."\n";
 
             if (mb_strlen($text) + mb_strlen($line) > $room) {
                 break;

@@ -56,10 +56,12 @@ class ReadVolumeFile extends VolumeTool
             $found = $this->text($start->truncated ? $this->host->readVolumeFile($app->slug, $volume->name, $file) : $start->content, $app, $request);
             $this->consent->gave($found['log']);
         } else {
-            $found = [...($start->truncated ? ['only_the_beginning' => true] : []), ...$this->lines($start->content, $app, $request->integer('from_line', 1), false)];
+            // Not up to the middle of a line: half a secret would not be recognised.
+            $content = $start->truncated ? substr($start->content, 0, strrpos($start->content, "\n") ?: 0) : $start->content;
+            $found = [...($start->truncated ? ['only_the_beginning' => true] : []), ...$this->lines($content, $app, $request->integer('from_line', 1), false)];
         }
 
-        $this->wrote($app, $this->short("{$volume->name}/{$file}", 300));
+        $this->wrote($app, $this->cut("{$volume->name}/{$file}", 300));
 
         return ['file' => $file, ...$found];
     }

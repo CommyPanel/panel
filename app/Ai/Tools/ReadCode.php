@@ -33,7 +33,7 @@ class ReadCode extends CodeTool
     {
         $file = trim((string) $request->string('file'));
         $found = $this->lines($code->read($file), $app, $request->integer('from_line', 1), $this->isProgram($file));
-        $this->wrote($app, $this->short($file, 300));
+        $this->wrote($app, $this->cut($file, 300));
 
         return ['file' => $file, ...$found];
     }

@@ -35,31 +35,46 @@ class Redactor
     {
         $hidden = '[hidden]';
         // Looks ahead once and then takes the whole word: trying every split of a long one takes seconds.
-        $name = '(?=[\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|credential))[\w-]++';
+        $name = '(?=[\w-]*(?:password|passwd|passphrase|pwd|secret|token|(?:api|private|access|account|signing|encryption|master)[_-]?key|credential|sess(?:ion)?_?id))[\w-]++';
+        // Around a name or a value, also inside a text that is quoted itself: \"password\":\"...\"
+        $quote = '\\\\*+["\']?';
+
+        $rules = [
+            '/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\z)/s' => $hidden,
+            // The end of a key whose beginning was cut off.
+            '/\A[A-Za-z0-9+\/=\s]*-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----/' => $hidden,
+            // A signed token, and what Laravel encrypts, such as its session cookie.
+            '/(?<![\w-])(?=(?:[\w-]*-)?eyJ)[\w-]{11,}+\.[\w-]{8,}+\.[\w-]*/' => $hidden,
+            '/\beyJ(?:pdiI6|pdiI)[\w+\/=%-]{16,}/' => $hidden,
+            '/\b(?:gh[pousr]_\w{16,}|github_pat_\w{16,}|gl[a-z]{2,5}-[\w-]{16,}|npm_\w{16,}|pypi-[\w-]{16,}|xox[a-z]-[\w-]{10,}|sk[-_][\w-]{16,}|[rp]k_(?:live|test)_\w{10,}|whsec_[\w+\/=]{16,}|A(?:KIA|SIA)[A-Z0-9]{16}|AIza[\w-]{30,}|ya29\.[\w-]{16,}|hf_\w{20,}|do[op]_v1_\w{16,}|shp[a-z]{2}_\w{16,}|cpt_\S{16,}|SG\.[\w-]{16,}\.[\w-]{16,}|\d{6,12}:AA[\w-]{30,})/' => $hidden,
+            // Addresses that are a secret themselves.
+            '#(hooks\.slack\.com/(?:services|workflows)/|discord(?:app)?\.com/api/webhooks/)[^\s"\'<>]+#i' => '$1'.$hidden,
+            '/\bbase64:[A-Za-z0-9+\/]{32,}={0,2}/' => $hidden,
+            '/\$(?:2[aby]|argon2\w*|6|5|y)\$[^\s"\']{20,}/' => $hidden,
+            // user:password@ in an address.
+            '#(?<=://)([^\s:/@"\']*):[^\s/@"\']+@#' => '$1:'.$hidden.'@',
+            '/([?&](?:sig|signature|code|key|auth)=)[^&\s"\'<>]{6,}/i' => '$1'.$hidden,
+            '/\b(bearer|basic)\s+[\w.~+\/=-]{16,}/i' => '$1 '.$hidden,
+            '/\b(authorization'.$quote.'\s{0,3}[:=]\s{0,3}'.$quote.'(?:[a-z]{1,20} )?)[^\s"\'\\\\]{6,}/i' => '$1'.$hidden,
+            '/\b((?:set-)?cookie'.$quote.'\s{0,3}:\s{0,3})(?=[^\n=]{1,200}=)[^\n]+/i' => '$1'.$hidden,
+            // On a command line: mysql -p..., curl -u name:...
+            '/\b((?:mysql|mysqldump|mysqladmin|mariadb|mariadb-dump|sshpass)\b[^\n|;&]{0,120}?\s-p)[^\s-]\S*/' => '$1'.$hidden,
+            '/(\s(?:-u|--user)[ =]["\']?(?!\d{1,10}:)[^\s:"\'=]{1,100}:)[^\s"\']+/' => '$1'.$hidden,
+            // In settings and SQL.
+            '/(<(?:[\w.-]{0,60}(?:password|passphrase|secret|token)|(?:api|access|private)[_-]?key)>)[^<\s][^<]*/i' => '$1'.$hidden,
+            '/(\bkey="[^"]{0,100}(?:password|secret|token|apikey)[^"]{0,100}"\s{1,20}value=")[^"]+/i' => '$1'.$hidden,
+            '/\b((?:identified by|password)\s{1,5})\'[^\'\n]+\'/i' => '$1'.$hidden,
+            '/((?<![\w-])'.$name.'["\']\s{0,5},\s{0,5})(?:"[^"\n]+"|\'[^\'\n]+\')/i' => '$1'.$hidden,
+            // password=..., "api_key": "..."
+            ...($code
+                // Only what is written out: "...", or password=... inside a text such as a connection string.
+                ? ['/((?<![\w-])'.$name.$quote.'\]?\s*(?::=|=>|={1,3}|:)\s*)(?:\\\\*"[^"\n]+"|\\\\*\'[^\'\n]+\'|`[^`\n]+`)|((?<=[;?&"\'`]|\w )'.$name.'=)[^\s"\'`;&{}$()<>=]{4,}/i' => '$1$2'.$hidden]
+                : ['/((?<![\w-])'.$name.$quote.'\s*(?:=>|[:=])\s*(?:[|>][+-]?\s+)?)(?:\\\\*"[^"\n]+"|\\\\*\'[^\'\n]+\'|[^\s"\',;&)}\]]{4,})/i' => '$1'.$hidden]),
+            '/((?<![\w-])--[\w-]*(?:password|secret|token|key)[ =])\S{4,}/i' => '$1'.$hidden,
+        ];
 
         // Nothing is given when it cannot be cleaned.
-        return preg_replace(
-            [
-                '/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\z)/s',
-                // The end of a key whose beginning was cut off.
-                '/\A[A-Za-z0-9+\/=\s]*-----END [A-Z0-9 ]*PRIVATE KEY-----/',
-                '/(?<![\w-])(?=(?:[\w-]*-)?eyJ)[\w-]{11,}+\.[\w-]{8,}+\.[\w-]*/',
-                '/\b(?:gh[pousr]_\w{16,}|github_pat_\w{16,}|glpat-[\w-]{16,}|npm_\w{16,}|xox[a-z]-[\w-]{10,}|sk[-_][\w-]{16,}|[rp]k_(?:live|test)_\w{10,}|A(?:KIA|SIA)[A-Z0-9]{16}|AIza[\w-]{30,}|hf_\w{20,}|cpt_\S{16,}|SG\.[\w-]{16,}\.[\w-]{16,})/',
-                '/\bbase64:[A-Za-z0-9+\/]{32,}={0,2}/',
-                '/\$(?:2[aby]|argon2\w*|6|5|y)\$[^\s"\']{20,}/',
-                // user:password@ in an address.
-                '#(?<=://)([^\s:/@"\']*):[^\s/@"\']+@#',
-                '/\b(bearer|basic)\s+[\w.~+\/=-]{16,}/i',
-                // password=..., "api_key": "...", --token ...
-                $code
-                    // Only what is written out: "...", or password=... inside a text such as a connection string.
-                    ? '/((?<![\w-])'.$name.'["\']?\]?\s*(?::=|=>|={1,3}|:)\s*)(?:"[^"\n]+"|\'[^\'\n]+\'|`[^`\n]+`)|((?<=[;?&"\'`]|\w )'.$name.'=)[^\s"\'`;&{}$()<>=]{4,}/i'
-                    : '/((?<![\w-])'.$name.'["\']?\s*(?:=>|[:=])\s*)(?:"[^"\n]+"|\'[^\'\n]+\'|[^\s"\',;&)}\]]{4,})/i',
-                '/((?<![\w-])--[\w-]*(?:password|secret|token|key)[ =])\S{4,}/i',
-            ],
-            [$hidden, $hidden, $hidden, $hidden, $hidden, $hidden, '$1:'.$hidden.'@', '$1 '.$hidden, $code ? '$1$2'.$hidden : '$1'.$hidden, '$1'.$hidden],
-            $text,
-        ) ?? $hidden;
+        return preg_replace(array_keys($rules), array_values($rules), $text) ?? $hidden;
     }
 
     /**
@@ -89,8 +104,8 @@ class Redactor
 
         foreach ($values as [$name, $value, $secret]) {
             foreach ($this->parts($value, $secret) as $part) {
-                foreach (array_unique([$part, rawurlencode($part), urlencode($part), base64_encode($part), substr((string) json_encode($part), 1, -1), (string) json_encode($part, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]) as $written) {
-                    $map[trim($written, '"')] = "[value of {$name}]";
+                foreach ($this->written($part) as $written) {
+                    $map[$written] = "[value of {$name}]";
                 }
             }
         }
@@ -98,6 +113,36 @@ class Redactor
         unset($map['']);
 
         return $map;
+    }
+
+    /**
+     * A value in every way it is likely to be written.
+     *
+     * @return list<string>
+     */
+    private function written(string $value): array
+    {
+        $json = fn (string $v, int $flags = 0) => substr((string) json_encode($v, $flags), 1, -1);
+        $plain = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+        $forms = [
+            $value, rawurlencode($value), urlencode($value), htmlspecialchars($value),
+            $json($value), $json($value, $plain), $json($json($value)), $json($json($value, $plain), $plain),
+            // In quotes in PHP and in a shell.
+            addcslashes($value, "'\\"), str_replace("'", "'\\''", $value), addcslashes($value, '"$`\\'),
+        ];
+        $encoded = [bin2hex($value), strtoupper(bin2hex($value))];
+
+        // With something before it, as in "name:password", base64 looks different: there are three ways.
+        foreach ([0 => 0, 1 => 2, 2 => 3] as $before => $skip) {
+            $base64 = base64_encode(str_repeat('x', $before).$value);
+            $end = (3 - ($before + strlen($value)) % 3) % 3;
+            // The last sign depends on what follows.
+            $base64 = substr($base64, $skip, $end === 0 ? null : -$end - 1);
+            array_push($encoded, $base64, strtr($base64, '+/', '-_'));
+        }
+
+        // Short ones would be found inside other words.
+        return array_values(array_unique([...array_filter($forms), base64_encode($value), ...array_filter($encoded, fn (string $e) => strlen($e) >= 8)]));
     }
 
     /**

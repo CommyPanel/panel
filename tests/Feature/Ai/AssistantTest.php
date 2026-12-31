@@ -1,5 +1,6 @@
 <?php
 
+use App\Ai\AiProviderKind;
 use App\Ai\AiSettings;
 use App\Ai\AnswerQuestion;
 use App\Ai\AnswerSlots;
@@ -157,6 +158,13 @@ describe('an answer', function () {
                 && str_contains((string) $prompt->agent->instructions(), '/apps/shop');
         });
         expect(AiConversation::query()->count())->toBe(1)->and(AiMessage::query()->count())->toBe(4);
+    });
+
+    it('knows that what it looked up earlier has to be looked up again', function () {
+        $told = fn (array $history) => (new Assistant($this->user, $history, AiProviderKind::Anthropic))->instructions();
+
+        expect($told([]))->not->toContain('Look again')
+            ->and($told([new UserMessage('q')]))->toContain('Look again before you say anything about the state of this server');
     });
 
     it('does not pass on a page that is not a plain path', function () {

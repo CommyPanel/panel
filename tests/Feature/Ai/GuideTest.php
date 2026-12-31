@@ -122,6 +122,15 @@ it('says so when there is nothing to point to', function (string $place, array $
     'another app' => ['app.unknown', [], 'no such place'],
 ]);
 
+it('points to the remote access of a server that has it', function () {
+    $server = DatabaseServer::query()->create(['name' => 'Main', 'slug' => 'main', 'engine' => DatabaseEngine::Postgres, 'version' => '17', 'status' => 'running', 'root_password' => 'x']);
+
+    expect(($this->show)('database.remote', ['item' => 'main'])['step'])->toMatchArray(['target' => 'database.remote', 'url' => '/databases/main', 'label' => 'Remote access']);
+
+    $server->update(['status' => 'failed']);
+    expect(($this->show)('database.remote', ['item' => 'main'])['shown'])->toBeFalse();
+});
+
 it('keeps the note short and on one line, and stops after a few places', function () {
     $step = ($this->show)('apps', ['note' => "One\n\ntwo ".str_repeat('x', 1000)])['step'];
     expect($step['note'])->toStartWith('One two')->and(mb_strlen($step['note']))->toBeLessThanOrEqual(300);

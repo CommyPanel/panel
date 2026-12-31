@@ -10,6 +10,7 @@ use App\Deploy\AppEnvironment;
 use App\Deploy\AppProcesses;
 use App\Deploy\ReleaseScripts;
 use App\Enums\AppStatus;
+use App\Enums\DatabaseServerStatus;
 use App\Enums\SourceType;
 use App\FastApps\FastApps;
 use App\Models\App;
@@ -61,7 +62,7 @@ class ShowPlace extends PanelTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'place' => $schema->string()->enum(array_keys(Targets::all()))->description('The place to show.')->required(),
+            'place' => $schema->string()->enum(array_keys(Targets::all()))->description('The place that is about exactly what the person asked. Show nothing when there is none.')->required(),
             'note' => $schema->string()->description('One short sentence, in the language of the conversation: what to do there. Plain text.')->required(),
             'item' => $schema->string()->description('For a place whose name starts with "app": the slug of the app. With "database" or "database.": the slug of the database server. With "domain.": the domain name. Leave it out otherwise.'),
             'deployment' => $schema->integer()->description('Only for app.deployment_log: the number of the deployment.'),
@@ -96,7 +97,7 @@ class ShowPlace extends PanelTool
             'target' => $target->mark ?? $name,
             'url' => $found['url'],
             'label' => $found['label'] ?? Targets::label($name),
-            'note' => (string) $this->short(trim((string) preg_replace('/\s+/u', ' ', (string) $request->string('note'))), 300),
+            'note' => $this->cut(trim((string) preg_replace('/\s+/u', ' ', (string) $request->string('note'))), 300),
         ]);
 
         return $added ? ['shown' => true] : ['shown' => false, 'problem' => 'That is enough for one answer. Describe the rest in words.'];
@@ -138,6 +139,10 @@ class ShowPlace extends PanelTool
 
             if ($name === 'database.add' && ! $server->isRunning()) {
                 return ['problem' => 'This database server is not running, so no database can be added.'];
+            }
+
+            if ($name === 'database.remote' && in_array($server->status, [DatabaseServerStatus::Provisioning, DatabaseServerStatus::Failed], true)) {
+                return ['problem' => 'This database server was not set up completely, so it has no remote access.'];
             }
 
             return ['url' => str_replace('{server}', $server->slug, $target->path), ...($name === 'database' ? ['label' => $server->name] : [])];

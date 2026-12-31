@@ -133,7 +133,7 @@ describe('what a person may not see', function () {
 
     it('leaves out the parts of an answer that need another permission', function () {
         expect(found(allowedOnly(Permissions::APPS_VIEW), 'show_app', ['app' => 'shop']))->not->toHaveKey('linked_databases')
-            ->and(found(allowedOnly(Permissions::APPS_VIEW, Permissions::APPS_LINKS), 'show_app', ['app' => 'shop'])['linked_databases'][0]['database'])->toBe('orders')
+            ->and(found(allowedOnly(Permissions::APPS_VIEW, Permissions::APPS_LINKS), 'show_app', ['app' => 'shop'])['linked_databases'][0])->toHaveKey('database', 'orders')->not->toHaveKey('remote_access_of_the_server')
             ->and(found(allowedOnly(Permissions::BACKUPS_VIEW), 'list_backups'))->not->toHaveKey('volumes')
             ->and(found(allowedOnly(Permissions::BACKUPS_VIEW, Permissions::APPS_VOLUMES), 'list_backups')['volumes'][0])->toBe(['app' => 'shop', 'volume' => 'uploads', 'nightly_backup' => false, 'last_backup_at' => null]);
     });
@@ -156,6 +156,18 @@ it('never gives a secret away, even to someone who may see everything', function
         ->not->toContain('198.51.100.77')
         ->not->toContain('someone@example.com')
         ->not->toContain((string) config('app.key'));
+});
+
+it('hides secrets in what others wrote: errors and commit messages', function () {
+    $this->shop->envVars()->create(['key' => 'LICENCE', 'value' => 'plainwords-and-more']);
+    $this->shop->deployments()->where('number', 5)->update([
+        'error' => 'The build failed: RUN npm run build --token=SECRET-in-command, licence plainwords-and-more',
+        'commit_message' => 'Use https://me:SECRET-in-address@example.com',
+    ]);
+    DatabaseServer::query()->sole()->forceFill(['error' => 'could not log in with password=SECRET-in-error'])->save();
+    $all = look($this->user, 'show_app', ['app' => 'shop']).look($this->user, 'list_apps').look($this->user, 'list_databases');
+
+    expect($all)->toContain('The build failed')->toContain('[value of LICENCE]')->toContain('could not log in')->not->toContain('SECRET')->not->toContain('plainwords');
 });
 
 describe('what is found', function () {
@@ -194,7 +206,7 @@ describe('what is found', function () {
         expect(found($this->user, 'list_domains')['domains'][0])->toMatchArray(['name' => 'shop.example.com', 'app' => 'shop', 'dns' => 'misconfigured', 'problems' => ['Points to another server.']]);
 
         $server = found($this->user, 'list_databases')['servers'][0];
-        expect($server['open_to_the_internet'])->toMatchArray(['port' => 12345, 'until' => 'no end', 'allowed_addresses' => 1])
+        expect($server['remote_access'])->toMatchArray(['port' => 12345, 'number_of_allowed_addresses' => 1])
             ->and($server['databases'][0])->toMatchArray(['name' => 'orders', 'used_by_apps' => ['shop'], 'last_backup_at' => null]);
 
         $state = found($this->user, 'server_state');
@@ -203,6 +215,28 @@ describe('what is found', function () {
             ->and($state['updates'])->toBe('Not known.');
 
         expect(found($this->user, 'list_backups'))->toMatchArray(['panel_backups' => [], 'copies_elsewhere' => false]);
+    });
+
+    it('says plainly whether a database server is open to the internet', function (array $server, string $state, ?string $ends) {
+        DatabaseServer::query()->sole()->forceFill($server)->save();
+        $told = found($this->user, 'list_databases')['servers'][0]['remote_access'];
+
+        expect($told['state'])->toStartWith($state)
+            ->and($told['ends_by_itself'] ?? null)->toBe($ends)
+            ->and(found($this->user, 'show_app', ['app' => 'shop'])['linked_databases'][0]['remote_access_of_the_server'])->toBe($told);
+    })->with([
+        'open without end' => [[], 'OPEN', 'never: it stays open until someone closes it'],
+        'open for a while' => [['remote_forever' => false, 'remote_expires_at' => '2027-03-01 12:00:00'], 'OPEN', 'yes, at 2027-03-01T12:00:00+00:00'],
+        'closed' => [['remote_port' => null, 'remote_status' => null, 'remote_forever' => false], 'closed', null],
+        'not opened' => [['remote_status' => 'failed'], 'should be open', 'never: it stays open until someone closes it'],
+    ]);
+
+    it('tells what is switched on for an app', function () {
+        expect(found($this->user, 'show_app', ['app' => 'shop']))->toMatchArray(['deploys_when_the_branch_is_pushed' => 'when the repository calls the webhook of this app', 'watches_new_releases_and_rolls_back' => 'yes, for 5 minutes', 'gradual_rollout' => false]);
+
+        $this->shop->update(['github_auto_deploy' => true, 'watch_enabled' => false]);
+
+        expect(found($this->user, 'show_app', ['app' => 'shop']))->toMatchArray(['deploys_when_the_branch_is_pushed' => 'yes, through GitHub', 'watches_new_releases_and_rolls_back' => 'no']);
     });
 
     it('still answers when the agent does not', function () {

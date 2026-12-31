@@ -39,19 +39,19 @@ class ListApps extends PanelTool
                     'stack' => $app->stack?->label(),
                     'domains' => $app->domains->pluck('name')->sort()->values()->all(),
                     'live_deployment' => $app->activeDeployment?->number,
-                    'newest_deployment' => $this->deployment($app->latestDeployment),
+                    'newest_deployment' => $this->deployment($app->latestDeployment, $app),
                 ])->all(),
         ];
     }
 
     /** @return array<string, mixed>|null */
-    private function deployment(?Deployment $deployment): ?array
+    private function deployment(?Deployment $deployment, App $app): ?array
     {
         return $deployment === null ? null : [
             'number' => $deployment->number,
             'status' => $deployment->status->value,
             'started_at' => $this->time($deployment->created_at),
-            'error' => $this->short($deployment->error, 200),
+            'error' => $this->short($deployment->error, 200, $app),
         ];
     }
 }
